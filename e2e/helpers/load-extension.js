@@ -1,6 +1,6 @@
 // @ts-check
 // Helpers for launching Chromium with the unpacked TCGPlus extension and
-// intercepting tcgplayer.com / seller-stores-backend / mpgateway requests
+// intercepting tcgplayer.com / infinite-api / mpgateway requests
 // so tests run with no real network.
 
 const path = require('node:path');
@@ -77,7 +77,7 @@ async function mockTCGplayer(page, opts = {}) {
     },
   ]);
 
-  await page.route('**/sm/seller/*', (route) => {
+  await page.route('https://infinite-api.tcgplayer.com/sm/seller/*', (route) => {
     const url = new URL(route.request().url());
     const key = url.pathname.split('/').pop() || '';
     const info = sellers[key] || null;
