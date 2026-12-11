@@ -33,7 +33,7 @@
     }
   ],
   "host_permissions": [
-    "https://seller-stores-backend.tcgplayer.com/*",
+    "https://infinite-api.tcgplayer.com/*",
     "https://mpgateway.tcgplayer.com/*",
     "https://mp-search-api.tcgplayer.com/*"
   ]
