@@ -56,6 +56,8 @@ declare function listingMatchesHeadlineCondition(
 declare function extractSellerKey(href: string | null | undefined): string | null;
 declare function classifyState(stateCode: string, homeState: string, nearbyStates?: Set<string>): Tier;
 declare function stateCodeFromInfo(info: SellerInfo | null | undefined): string;
+declare function sellerSearchRequestBody(sellerKey: string): object;
+declare function sellerInfoFromSearch(json: any, sellerKey: string): SellerInfo | null;
 declare function formatLocation(info: SellerInfo | null | undefined): string;
 declare function chipColorForPct(pct: number): ChipColor;
 declare function chipForShipping(cost: number): ShippingChip;

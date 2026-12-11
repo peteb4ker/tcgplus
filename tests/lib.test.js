@@ -179,6 +179,70 @@ test('stateCodeFromInfo', () => {
   assert.equal(lib.stateCodeFromInfo(null), '');
 });
 
+test('sellerSearchRequestBody filters to one seller, one result', () => {
+  const body = /** @type {any} */ (lib.sellerSearchRequestBody('c0809ece'));
+  assert.deepEqual(body.listingSearch.filters.term.sellerKey, ['c0809ece']);
+  assert.equal(body.size, 1);
+});
+
+test('sellerInfoFromSearch maps search sellerLocation (city/state/country)', () => {
+  const json = {
+    results: [
+      {
+        results: [
+          {
+            listings: [{ sellerKey: 'c0809ece', sellerLocation: { city: 'San Diego ', state: 'CA', country: 'us' } }],
+          },
+        ],
+      },
+    ],
+  };
+  const info = lib.sellerInfoFromSearch(json, 'c0809ece');
+  assert.deepEqual(info, { addressCity: 'San Diego', addressTerritory: 'CA', addressCountryCode: 'US' });
+  assert.equal(lib.stateCodeFromInfo(info), 'CA');
+  assert.equal(lib.formatLocation(info), 'San Diego, CA');
+});
+
+test('sellerInfoFromSearch maps product-listing sellerAddress (territory)', () => {
+  const json = {
+    results: [
+      {
+        results: [
+          { listings: [{ sellerKey: 'k', sellerAddress: { city: 'Austin', territory: 'TX', country: 'US' } }] },
+        ],
+      },
+    ],
+  };
+  assert.equal(lib.stateCodeFromInfo(lib.sellerInfoFromSearch(json, 'k')), 'TX');
+});
+
+test('sellerInfoFromSearch: no match or no location is an empty record, malformed is null', () => {
+  assert.deepEqual(lib.sellerInfoFromSearch({ results: [{ results: [] }] }, 'k'), {});
+  assert.deepEqual(
+    lib.sellerInfoFromSearch({ results: [{ results: [{ listings: [{ sellerKey: 'other' }] }] }] }, 'k'),
+    {}
+  );
+  assert.deepEqual(
+    lib.sellerInfoFromSearch(
+      { results: [{ results: [{ listings: [{ sellerKey: 'k', sellerLocation: null }] }] }] },
+      'k'
+    ),
+    {}
+  );
+  // TCGplayer Direct-fulfilled sellers come back with blank fields.
+  const blank = lib.sellerInfoFromSearch(
+    {
+      results: [
+        { results: [{ listings: [{ sellerKey: 'k', sellerLocation: { city: '', state: '', country: '' } }] }] },
+      ],
+    },
+    'k'
+  );
+  assert.equal(lib.stateCodeFromInfo(blank), '');
+  assert.equal(lib.sellerInfoFromSearch(null, 'k'), null);
+  assert.equal(lib.sellerInfoFromSearch({ errors: ['x'] }, 'k'), null);
+});
+
 test('formatLocation prefers city, state for US', () => {
   assert.equal(
     lib.formatLocation({ addressCountryCode: 'US', addressTerritory: 'CA', addressCity: 'Atascadero' }),

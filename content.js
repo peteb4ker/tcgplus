@@ -4,7 +4,7 @@
   // `mpfev` is TCGplayer's frontend-version cache-buster; every endpoint
   // accepts any recent value, so keep one shared copy.
   const MPFEV = '5199';
-  const SELLER_API = 'https://seller-stores-backend.tcgplayer.com/sm/seller/';
+  const SELLER_SEARCH_API = `https://mp-search-api.tcgplayer.com/v1/search/request?q=&isList=false&mpfev=${MPFEV}`;
   const PRODUCT_DETAILS_API = (id) => `https://mp-search-api.tcgplayer.com/v2/product/${id}/details?mpfev=${MPFEV}`;
   const SKU_MARKET_PRICE_API = `https://mpgateway.tcgplayer.com/v1/pricepoints/marketprice/skus/search?mpfev=${MPFEV}`;
 
@@ -61,7 +61,14 @@
   const sellerCache = new Map();
   function fetchSeller(sellerKey) {
     return cacheUntilNull(sellerCache, sellerKey, () =>
-      fetch(SELLER_API + encodeURIComponent(sellerKey), { credentials: 'omit' }).then((r) => (r.ok ? r.json() : null))
+      fetch(SELLER_SEARCH_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sellerSearchRequestBody(sellerKey)),
+        credentials: 'omit',
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => (json ? sellerInfoFromSearch(json, sellerKey) : null))
     );
   }
 

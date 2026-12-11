@@ -445,6 +445,67 @@ function classifyState(stateCode, homeState, nearbyStates) {
  */
 
 /**
+ * Request body for TCGplayer's search endpoint
+ * (`mp-search-api.tcgplayer.com/v1/search/request`), filtered to one
+ * seller's live listings. One result is enough: every listing carries the
+ * seller's location. This replaced `seller-stores-backend.tcgplayer.com`,
+ * which TCGplayer retired (#214).
+ *
+ * @param {string} sellerKey
+ * @returns {object}
+ */
+function sellerSearchRequestBody(sellerKey) {
+  return {
+    algorithm: '',
+    from: 0,
+    size: 1,
+    filters: { term: {}, range: {}, match: {} },
+    listingSearch: {
+      context: { cart: {} },
+      filters: {
+        term: { sellerStatus: 'Live', channelId: 0, sellerKey: [sellerKey] },
+        range: { quantity: { gte: 1 } },
+        exclude: { channelExclusion: 0 },
+      },
+    },
+    context: { cart: {}, shippingCountry: 'US' },
+    settings: { useFuzzySearch: false, didYouMean: {} },
+    sort: {},
+  };
+}
+
+/**
+ * Map a search response (see `sellerSearchRequestBody`) to a SellerInfo for
+ * `sellerKey`. Search listings carry `sellerLocation {city, state, country}`;
+ * product listings carry `sellerAddress {city, territory, country}`. Both are
+ * accepted. Returns null when the response is malformed (callers retry), and
+ * an empty record when the seller has no live listings or no public location.
+ *
+ * @param {any} json
+ * @param {string} sellerKey
+ * @returns {SellerInfo | null}
+ */
+function sellerInfoFromSearch(json, sellerKey) {
+  const products = json && Array.isArray(json.results) && json.results[0] && json.results[0].results;
+  if (!Array.isArray(products)) return null;
+  for (const product of products) {
+    const listings = (product && Array.isArray(product.listings) && product.listings) || [];
+    for (const listing of listings) {
+      if (!listing || listing.sellerKey !== sellerKey) continue;
+      const loc = [listing.sellerLocation, listing.sellerAddress].find((l) => l && typeof l === 'object');
+      if (!loc) return {};
+      const str = (v) => (typeof v === 'string' ? v.trim() : '');
+      return {
+        addressCity: str(loc.city),
+        addressTerritory: str(loc.state) || str(loc.territory),
+        addressCountryCode: str(loc.country).toUpperCase(),
+      };
+    }
+  }
+  return {};
+}
+
+/**
  * Pull the two-letter state code from a seller-info record. Empty string for
  * non-US sellers (callers treat empty as "international").
  *
@@ -786,6 +847,8 @@ if (typeof module !== 'undefined' && module.exports) {
     extractSellerKey,
     classifyState,
     stateCodeFromInfo,
+    sellerSearchRequestBody,
+    sellerInfoFromSearch,
     formatLocation,
     chipColorForPct,
     chipForShipping,

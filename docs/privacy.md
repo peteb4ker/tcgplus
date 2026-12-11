@@ -8,9 +8,9 @@ TCGPlus is an open-source browser extension that makes [TCGplayer.com](https://w
 
 **Your data stays in your browser.** TCGPlus has no server, collects no analytics or telemetry, and sends nothing to the developer or any third party. There is no account and no login.
 
-TCGPlus makes four kinds of requests, all to TCGplayer's own servers on three hosts. Only the cart request includes your TCGplayer session cookies. The other three are sent without cookies.
+TCGPlus makes four kinds of requests, all to TCGplayer's own servers on two hosts. Only the cart request includes your TCGplayer session cookies. The other three are sent without cookies.
 
-1. **Seller locations.** For each seller on the page that it hasn't looked up yet, TCGPlus asks `seller-stores-backend.tcgplayer.com` for the seller's public profile (city, state and country) to show the location badge.
+1. **Seller locations.** For each seller on the page that it hasn't looked up yet, TCGPlus asks `mp-search-api.tcgplayer.com` (`/v1/search/request`) for one of that seller's live listings, which carries the seller's public city, state and country, to show the location badge.
 2. **Your cart.** TCGPlus asks `mpgateway.tcgplayer.com` (`/v1/cart/<key>/summary`) for your cart's contents. It uses them to show your cart subtotal and to work out the DEAL badge. TCGplayer's own pages use the same request. This is the only request that includes your TCGplayer session cookies, because the cart belongs to your session.
 3. **Product printings and conditions.** For each product on the page, TCGPlus asks `mp-search-api.tcgplayer.com` (`/v2/product/<id>/details`) for the product's list of SKUs (condition, printing and language), so it can match each listing to the right one.
 4. **Market prices.** TCGPlus asks `mpgateway.tcgplayer.com` (`/v1/pricepoints/marketprice/skus/search`) for the public market price of those SKUs. These prices feed the price chips and the DEAL badge. If this request fails, TCGPlus uses the market price shown on the page instead.
@@ -33,7 +33,7 @@ This data stays on your computer. Uninstalling the extension or clearing your br
 ## Permissions
 
 - `storage`: to save your settings.
-- Host permissions for `https://seller-stores-backend.tcgplayer.com/*`, `https://mpgateway.tcgplayer.com/*` and `https://mp-search-api.tcgplayer.com/*`: to make the requests listed above.
+- Host permissions for `https://mpgateway.tcgplayer.com/*` and `https://mp-search-api.tcgplayer.com/*`: to make the requests listed above.
 - A content script on `https://www.tcgplayer.com/*`: to add the panel, chips and badges to TCGplayer pages.
 
 TCGPlus does not request access to any other site.

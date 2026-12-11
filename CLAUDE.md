@@ -20,7 +20,7 @@ TCGPlus does this by adding to and removing parts of the TCGplayer UI. It is a u
 
 **No analytics. No servers. Ever.**
 
-TCGPlus only makes network calls to TCGplayer's own APIs. Currently these are `seller-stores-backend.tcgplayer.com`, `mpgateway.tcgplayer.com`, and `mp-search-api.tcgplayer.com`. All state lives in the extension's `chrome.storage.local` on the user's machine. Nothing is logged outside the user's browser.
+TCGPlus only makes network calls to TCGplayer's own APIs. Currently these are `mpgateway.tcgplayer.com` and `mp-search-api.tcgplayer.com`. (`seller-stores-backend.tcgplayer.com` was retired by TCGplayer in Dec 2026; seller locations now come from `mp-search-api` listing data, #214.) All state lives in the extension's `chrome.storage.local` on the user's machine. Nothing is logged outside the user's browser.
 
 If a feature genuinely needs server-side help (for example, a community price database), it belongs in a separate project, not in TCGPlus. Don't add Sentry, a "report a bug" upload button, or a CDN-hosted config.
 

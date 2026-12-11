@@ -79,6 +79,8 @@ module.exports = [
         extractSellerKey: 'readonly',
         classifyState: 'readonly',
         stateCodeFromInfo: 'readonly',
+        sellerSearchRequestBody: 'readonly',
+        sellerInfoFromSearch: 'readonly',
         formatLocation: 'readonly',
         chipColorForPct: 'readonly',
         chipForShipping: 'readonly',
