@@ -29,7 +29,7 @@ test.describe('Transient fetch failure retry (regression for #98)', () => {
     // listing marked data-tcgplus="error" forever, so no retry ever ran.
     /** @type {Map<string, number>} */
     const requests = new Map();
-    await page.route('**/sm/seller/*', (route) => {
+    await page.route('https://infinite-api.tcgplayer.com/sm/seller/*', (route) => {
       const key = route.request().url().split('/').pop() || '';
       const n = (requests.get(key) || 0) + 1;
       requests.set(key, n);

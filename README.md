@@ -112,7 +112,7 @@ Changes apply immediately to open TCGplayer tabs. Settings are stored on your co
 
 TCGPlus runs entirely in your browser. There is no TCGPlus server, no account and no analytics. It talks only to TCGplayer:
 
-- `seller-stores-backend.tcgplayer.com/sm/seller/<key>`: each seller's location, for the location badge.
+- `infinite-api.tcgplayer.com/sm/seller/<key>`: each seller's location, for the location badge.
 - `mpgateway.tcgplayer.com/v1/cart/<key>/summary`: your cart subtotal and how much you have from each seller.
 - `mp-search-api.tcgplayer.com/v2/product/<id>/details` and `mpgateway.tcgplayer.com/v1/pricepoints/marketprice/skus/search`: each product's printings and conditions, and their market prices. These feed the price chips, the DEAL badge and the cart verdict.
 
