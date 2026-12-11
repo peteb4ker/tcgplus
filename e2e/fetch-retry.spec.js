@@ -1,11 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const {
-  launchWithExtension,
-  mockTCGplayer,
-  sellerKeyFromSearchRequest,
-  sellerSearchResponse,
-} = require('./helpers/load-extension.js');
+const { launchWithExtension, mockTCGplayer } = require('./helpers/load-extension.js');
 
 const SELLERS = {
   aaaaaaaa: { addressCity: 'Atascadero', addressTerritory: 'CA', addressCountryCode: 'US' },
@@ -34,15 +29,16 @@ test.describe('Transient fetch failure retry (regression for #98)', () => {
     // listing marked data-tcgplus="error" forever, so no retry ever ran.
     /** @type {Map<string, number>} */
     const requests = new Map();
-    await page.route('**/v1/search/request*', (route) => {
-      const key = sellerKeyFromSearchRequest(route);
+    await page.route('https://infinite-api.tcgplayer.com/sm/seller/*', (route) => {
+      const key = route.request().url().split('/').pop() || '';
       const n = (requests.get(key) || 0) + 1;
       requests.set(key, n);
       if (n === 1) return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+      const info = SELLERS[key] || null;
       return route.fulfill({
-        status: 200,
+        status: info ? 200 : 404,
         contentType: 'application/json',
-        body: JSON.stringify(sellerSearchResponse(key, SELLERS[key])),
+        body: JSON.stringify(info),
       });
     });
 

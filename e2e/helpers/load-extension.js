@@ -1,6 +1,6 @@
 // @ts-check
 // Helpers for launching Chromium with the unpacked TCGPlus extension and
-// intercepting tcgplayer.com / mp-search-api / mpgateway requests
+// intercepting tcgplayer.com / infinite-api / mpgateway requests
 // so tests run with no real network.
 
 const path = require('node:path');
@@ -28,48 +28,6 @@ async function launchWithExtension() {
     ],
   });
   return { ctx, userDataDir };
-}
-
-/**
- * The seller key a mocked seller-location lookup asked for: the content
- * script POSTs `listingSearch.filters.term.sellerKey: [key]` to
- * mp-search-api's `/v1/search/request`.
- *
- * @param {import('@playwright/test').Route} route
- * @returns {string}
- */
-function sellerKeyFromSearchRequest(route) {
-  try {
-    const body = route.request().postDataJSON();
-    return (body && body.listingSearch && body.listingSearch.filters.term.sellerKey[0]) || '';
-  } catch {
-    return '';
-  }
-}
-
-/**
- * Build an mp-search-api `/v1/search/request` response holding one listing
- * from `key`, with its location taken from a SellerInfo-shaped fixture
- * (`{addressCity, addressTerritory, addressCountryCode}`). An unknown seller
- * gets an empty result set, as the live API returns.
- *
- * @param {string} key
- * @param {any} info
- */
-function sellerSearchResponse(key, info) {
-  const listings = info
-    ? [
-        {
-          sellerKey: key,
-          sellerLocation: {
-            city: info.addressCity || '',
-            state: info.addressTerritory || '',
-            country: info.addressCountryCode || '',
-          },
-        },
-      ]
-    : [];
-  return { errors: [], results: [{ totalResults: listings.length, results: listings.length ? [{ listings }] : [] }] };
 }
 
 /**
@@ -119,12 +77,14 @@ async function mockTCGplayer(page, opts = {}) {
     },
   ]);
 
-  await page.route('**/v1/search/request*', (route) => {
-    const key = sellerKeyFromSearchRequest(route);
+  await page.route('https://infinite-api.tcgplayer.com/sm/seller/*', (route) => {
+    const url = new URL(route.request().url());
+    const key = url.pathname.split('/').pop() || '';
+    const info = sellers[key] || null;
     route.fulfill({
-      status: 200,
+      status: info ? 200 : 404,
       contentType: 'application/json',
-      body: JSON.stringify(sellerSearchResponse(key, sellers[key])),
+      body: JSON.stringify(info),
     });
   });
 
@@ -201,11 +161,4 @@ async function mockTCGplayer(page, opts = {}) {
   });
 }
 
-module.exports = {
-  launchWithExtension,
-  mockTCGplayer,
-  sellerKeyFromSearchRequest,
-  sellerSearchResponse,
-  EXT_PATH,
-  FIXTURES,
-};
+module.exports = { launchWithExtension, mockTCGplayer, EXT_PATH, FIXTURES };
