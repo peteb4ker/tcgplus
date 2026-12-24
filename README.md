@@ -47,7 +47,7 @@ If TCGplayer's per-printing prices can't be loaded, TCGPlus falls back to the he
 
 ### Know what shipping will cost
 
-A cheap card with expensive shipping isn't cheap. TCGPlus replaces each listing's plain shipping line with a coloured chip: green when shipping is included, yellow under $2, and red at $2 or more ("high shipping").
+A cheap card with expensive shipping isn't cheap. TCGPlus replaces each listing's plain shipping line with a coloured chip: green when shipping is included, yellow under $2, and red at $2 or more ("high shipping"). If the seller ships free on orders over $5, the listing says so next to the chip.
 
 ### Spot real deals, shipping included
 
@@ -98,8 +98,8 @@ TCGPlus shows your cart subtotal next to the cart icon in TCGplayer's header, so
 
 To open settings, click the gear on the floating panel, click the TCGPlus icon in your browser toolbar, or choose **Extension options** in `chrome://extensions`.
 
-- **Home state:** where you live, so nearby sellers stand out. Default: California.
-- **Nearby states:** other states whose sellers you'd consider close. Default: the western US (OR, WA, NV, AZ, ID, UT, MT, WY, CO, NM, AK, HI). Your home state can't also be a nearby state.
+- **Home state:** where you live, so nearby sellers stand out. Until you choose one, TCGPlus uses California and the panel shows a button to set it.
+- **Nearby states:** other states whose sellers you'd consider close. If your home state is in the western US, the other western states are picked to start with. Otherwise none are. Your home state can't also be a nearby state.
 - **Hide on page:** remove parts of TCGplayer's product pages you don't use: the price breakdown panel, the recommendations carousel and the page footer.
 - **Always Near Mint:** skip setting the condition filter on every search. TCGPlus adds `Condition=Near+Mint` to any product or search page address that lacks it, including when you open another page inside TCGplayer. Links that already name a condition, such as Lightly Played, are left as they are. Sealed product and supplies have no Near Mint copies, so TCGPlus keeps the filter off their pages and off searches limited to them. Filter changes on the same page are left alone, so you can still pick another condition, and a search with no Near Mint results doesn't reload. Off by default.
 - **Hide tiles with no matching listings:** clean up search results. TCGplayer marks these tiles "Out of Stock", but usually the card is available in another language or condition that your filters exclude. When any are on the page, a banner above the results shows how many and lets you show or hide them. Off by default.

@@ -16,6 +16,7 @@ declare const STATES: ReadonlyArray<readonly [string, string]>;
 declare const STATE_NAMES: Record<string, string>;
 declare const STATE_CODES: Set<string>;
 declare const DEFAULT_NEARBY: ReadonlyArray<string>;
+declare function defaultNearbyFor(homeState: string): Set<string>;
 declare const VALID_TIERS: Set<string>;
 declare const FREE_SHIP_THRESHOLD: number;
 

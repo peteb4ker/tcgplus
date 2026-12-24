@@ -12,14 +12,21 @@
   const statusEl = /** @type {HTMLElement} */ (document.getElementById('status'));
 
   // -- State --------------------------------------------------------------
-  let homeState = 'CA';
+  // Empty until the user picks one. TCGplayer pages use California meanwhile.
+  let homeState = '';
   let nearbyStates = new Set(DEFAULT_NEARBY);
+  let nearbyChosen = false;
 
   // -- Render -------------------------------------------------------------
   function renderHomeSelect() {
-    homeSelect.innerHTML = STATES.map(
-      ([code, name]) => `<option value="${code}"${code === homeState ? ' selected' : ''}>${name}</option>`
-    ).join('');
+    const placeholder = homeState
+      ? ''
+      : '<option value="" selected disabled>Choose your state (California until you do)</option>';
+    homeSelect.innerHTML =
+      placeholder +
+      STATES.map(
+        ([code, name]) => `<option value="${code}"${code === homeState ? ' selected' : ''}>${name}</option>`
+      ).join('');
   }
 
   function renderNearbyGrid() {
@@ -67,7 +74,10 @@
     homeState = storedHome;
   }
   const storedNearby = sanitizeNearbyStates(stored[STORAGE_KEYS.nearbyStates], homeState);
-  if (storedNearby) nearbyStates = storedNearby;
+  if (storedNearby) {
+    nearbyStates = storedNearby;
+    nearbyChosen = true;
+  }
 
   /** @type {Array<{ id: string; el: HTMLInputElement; key: string }>} */
   const hideToggleEls = Array.from(document.querySelectorAll('[data-toggle-id]')).map((el) => {
@@ -89,7 +99,9 @@
     const next = homeSelect.value;
     if (!STATE_CODES.has(next) || next === homeState) return;
     homeState = next;
-    if (nearbyStates.has(next)) nearbyStates.delete(next);
+    if (!nearbyChosen) nearbyStates = defaultNearbyFor(next);
+    nearbyStates.delete(next);
+    nearbyChosen = true;
     await saveSetting(STORAGE_KEYS.homeState, homeState);
     await saveSetting(STORAGE_KEYS.nearbyStates, [...nearbyStates]);
     renderNearbyGrid();
@@ -100,6 +112,7 @@
     const target = /** @type {HTMLInputElement} */ (e.target);
     const code = target.dataset.nearby;
     if (!code || !STATE_CODES.has(code)) return;
+    nearbyChosen = true;
     if (target.checked) nearbyStates.add(code);
     else nearbyStates.delete(code);
     await saveSetting(STORAGE_KEYS.nearbyStates, [...nearbyStates]);
@@ -154,6 +167,7 @@
     if (changes[STORAGE_KEYS.nearbyStates]) {
       const next = sanitizeNearbyStates(changes[STORAGE_KEYS.nearbyStates].newValue, homeState);
       if (next) {
+        nearbyChosen = true;
         const same = next.size === nearbyStates.size && [...next].every((c) => nearbyStates.has(c));
         if (!same) {
           nearbyStates = next;

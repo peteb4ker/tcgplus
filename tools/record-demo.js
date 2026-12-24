@@ -324,6 +324,10 @@ async function main() {
   // closest we can get to that exact instant.
   const recStartT = Date.now() / 1000;
 
+  // Skip the first-run prompt to choose a home state.
+  const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'));
+  await worker.evaluate(() => chrome.storage.local.set({ 'tcgplus.homeState': 'CA' }));
+
   let page = ctx.pages()[0];
   if (!page) page = await ctx.newPage();
   await page.setViewportSize(VIEWPORT);

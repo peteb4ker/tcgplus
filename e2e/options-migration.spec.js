@@ -26,8 +26,7 @@ test.describe('Options page does not run the localStorage migration', () => {
 
     // The home-state select is populated only after the load path (which is
     // where the migration call used to live) has finished.
-    await expect(page.locator('#home-state option')).not.toHaveCount(0);
-    await expect(page.locator('#home-state')).toHaveValue('CA');
+    await expect(page.locator('#home-state option')).toHaveCount(52);
 
     const stored = await page.evaluate(
       () =>
