@@ -75,6 +75,7 @@ module.exports = [
         capConditionMarkets: 'readonly',
         parseConditionAndVariant: 'readonly',
         getUrlConditions: 'readonly',
+        nearMintUrl: 'readonly',
         listingMatchesHeadlineCondition: 'readonly',
         extractSellerKey: 'readonly',
         classifyState: 'readonly',

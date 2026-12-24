@@ -103,6 +103,43 @@ test.describe('Always Near Mint', () => {
     expect(loads).toBe(1);
   });
 
+  test('leaves a link to another condition alone (#223)', async () => {
+    ({ ctx } = await launchWithExtension());
+    await setStorage(ctx, { 'tcgplus.forceNearMint': true });
+    const page = await ctx.newPage();
+    await mockTCGplayer(page);
+    await page.goto('https://www.tcgplayer.com/product/1?Condition=Lightly+Played');
+    await waitReady(page);
+    await page.waitForTimeout(500);
+    expect(page.url()).toBe('https://www.tcgplayer.com/product/1?Condition=Lightly+Played');
+  });
+
+  test('redirects once when the site drops Condition through a page load (#223)', async () => {
+    ({ ctx } = await launchWithExtension());
+    await setStorage(ctx, { 'tcgplus.forceNearMint': true });
+    const page = await ctx.newPage();
+    await mockTCGplayer(page);
+    let filteredLoads = 0;
+    await page.route('https://www.tcgplayer.com/product/9**', (route) => {
+      const filtered = new URL(route.request().url()).searchParams.has('Condition');
+      if (filtered) filteredLoads++;
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><html><body><main>x</main>${
+          filtered ? "<script>location.replace('/product/9')</script>" : ''
+        }</body></html>`,
+      });
+    });
+    await page.goto('https://www.tcgplayer.com/product/9');
+    await expect.poll(() => filteredLoads, { timeout: 5000 }).toBe(1);
+    await page.waitForURL('https://www.tcgplayer.com/product/9', { timeout: 5000 });
+    await waitReady(page);
+    await page.waitForTimeout(1000);
+    expect(filteredLoads).toBe(1);
+    expect(page.url()).toBe('https://www.tcgplayer.com/product/9');
+  });
+
   test('does nothing on SPA route changes when the setting is off', async () => {
     ({ ctx } = await launchWithExtension());
     const page = await ctx.newPage();

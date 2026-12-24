@@ -153,13 +153,35 @@
   }
 
   // -- Near Mint URL enforcement -----------------------------------------
-  function enforceNearMint() {
+  // Our redirect is a full page load, so if TCGplayer answers it with an
+  // address that has no Condition, redirecting again would loop forever
+  // (#223). Remember the page we last redirected, per tab, and leave it
+  // alone if it comes straight back without the filter.
+  const NEAR_MINT_REDIRECT_KEY = 'tcgplus.nearMintRedirect';
+  const NEAR_MINT_REDIRECT_WINDOW_MS = 15000;
+
+  function redirectedJustNow() {
+    try {
+      const last = JSON.parse(sessionStorage.getItem(NEAR_MINT_REDIRECT_KEY) || 'null');
+      return !!last && last.path === location.pathname && Date.now() - last.at < NEAR_MINT_REDIRECT_WINDOW_MS;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /** @param {{ pageLoad?: boolean }} [opts]  pageLoad: called while bootstrapping a fresh document. */
+  function enforceNearMint(opts) {
     if (!forceNearMint) return;
-    if (!/\/(product|search)\//.test(location.pathname)) return;
-    const url = new URL(location.href);
-    if (url.searchParams.get('Condition') === 'Near Mint') return;
-    url.searchParams.set('Condition', 'Near Mint');
-    location.replace(url.toString());
+    const target = nearMintUrl(location.href);
+    if (!target) return;
+    if (opts && opts.pageLoad && redirectedJustNow()) return;
+    try {
+      sessionStorage.setItem(NEAR_MINT_REDIRECT_KEY, JSON.stringify({ path: location.pathname, at: Date.now() }));
+    } catch (_) {
+      // Without the marker a loop couldn't be detected, so don't risk one.
+      return;
+    }
+    location.replace(target);
   }
 
   // -- Cart fetch ---------------------------------------------------------
@@ -1399,7 +1421,7 @@
   applyHideToggles();
   applyHideOOS();
   applyFilter();
-  enforceNearMint();
+  enforceNearMint({ pageLoad: true });
   observer.observe(document.body, { childList: true, subtree: true });
   scan();
   refreshCart();

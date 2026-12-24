@@ -834,3 +834,12 @@ test('effectiveDealShipping: otherwise the listed shipping applies', () => {
     reason: 'listed',
   });
 });
+
+test('nearMintUrl adds the filter only where no condition is set', () => {
+  const base = 'https://www.tcgplayer.com';
+  assert.equal(lib.nearMintUrl(`${base}/product/1/x?page=2`), `${base}/product/1/x?page=2&Condition=Near+Mint`);
+  assert.equal(lib.nearMintUrl(`${base}/search/all/product?q=a`), `${base}/search/all/product?q=a&Condition=Near+Mint`);
+  assert.equal(lib.nearMintUrl(`${base}/product/1?Condition=Near+Mint`), null);
+  assert.equal(lib.nearMintUrl(`${base}/product/1?Condition=Lightly+Played`), null);
+  assert.equal(lib.nearMintUrl(`${base}/cart`), null);
+});

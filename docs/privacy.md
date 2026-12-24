@@ -1,6 +1,6 @@
 # TCGPlus privacy policy
 
-_Last updated: 2026-11-07_
+_Last updated: 2026-12-24_
 
 TCGPlus is an open-source browser extension that makes [TCGplayer.com](https://www.tcgplayer.com) easier to shop. It is not affiliated with TCGplayer, Inc.
 
@@ -27,6 +27,8 @@ TCGPlus saves these settings in `chrome.storage.local` so it remembers them betw
 - Whether "Always Near Mint" is on
 - Whether "Hide tiles with no matching listings" is on
 - A flag recording that settings from older versions, which used the page's `localStorage`, have been moved across
+
+When "Always Near Mint" is on, it also notes the last page it redirected in the tab's `sessionStorage`, to avoid reloading that page repeatedly. Your browser discards this when you close the tab.
 
 This data stays on your computer. Uninstalling the extension or clearing your browser's storage deletes it.
 
