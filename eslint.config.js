@@ -63,6 +63,7 @@ module.exports = [
         STATE_NAMES: 'readonly',
         STATE_CODES: 'readonly',
         DEFAULT_NEARBY: 'readonly',
+        defaultNearbyFor: 'readonly',
         VALID_TIERS: 'readonly',
         FREE_SHIP_THRESHOLD: 'readonly',
         parsePrice: 'readonly',

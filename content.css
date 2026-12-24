@@ -332,6 +332,27 @@ html.tcgplus-filter-other .listing-item:not([data-tcgplus-tier='other'], [data-t
   color: #555;
 }
 
+.tcgplus-panel-setup {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #0a66c2;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tcgplus-panel-setup:hover {
+  background: #084d92;
+}
+.tcgplus-panel-setup:focus-visible {
+  outline: 2px solid #0a66c2;
+  outline-offset: 2px;
+}
+
 .tcgplus-settings-toggle {
   background: transparent;
   border: 0;

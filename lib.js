@@ -59,6 +59,20 @@ const STATES = [
 const STATE_NAMES = Object.fromEntries(STATES);
 const STATE_CODES = new Set(STATES.map(([c]) => c));
 const DEFAULT_NEARBY = ['OR', 'WA', 'NV', 'AZ', 'ID', 'UT', 'MT', 'WY', 'CO', 'NM', 'AK', 'HI'];
+
+/**
+ * Nearby states to start with for someone who has just picked a home state.
+ * The built-in list is California's neighbourhood, so it only makes sense
+ * for western states; anyone else starts with none and picks their own.
+ *
+ * @param {string} homeState
+ * @returns {Set<string>}
+ */
+function defaultNearbyFor(homeState) {
+  const west = ['CA', ...DEFAULT_NEARBY];
+  return new Set(west.includes(homeState) ? west.filter((c) => c !== homeState) : []);
+}
+
 const VALID_TIERS = new Set(['home', 'nearby', 'other']);
 const FREE_SHIP_THRESHOLD = 5.0;
 
@@ -836,6 +850,7 @@ if (typeof module !== 'undefined' && module.exports) {
     STATE_NAMES,
     STATE_CODES,
     DEFAULT_NEARBY,
+    defaultNearbyFor,
     VALID_TIERS,
     FREE_SHIP_THRESHOLD,
     parsePrice,

@@ -23,7 +23,8 @@ test.describe('Options page live sync (regression for #102)', () => {
     const hideOOS = page.locator('#hide-oos');
     const homeSelect = page.locator('#home-state');
     await expect(hideOOS).not.toBeChecked();
-    await expect(homeSelect).toHaveValue('CA');
+    // Nothing chosen yet: a placeholder, not California (#231).
+    await expect(homeSelect).toHaveValue('');
 
     // Simulate a write from another surface (the search-page banner, a
     // second options tab). chrome.storage.onChanged fires identically for
