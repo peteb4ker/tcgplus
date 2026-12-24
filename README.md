@@ -75,7 +75,7 @@ When you're shopping a single seller's inventory, the location appears once in t
 
 A floating panel counts the listings on the page by location: your home state, nearby states, and the rest of the US. Click a group to show only those listings, and click it again to show everything. You can also Tab to a group and press Enter or Space. The filter you pick stays on when you reload or move to another product.
 
-If TCGPlus can't read part of a page, for example after TCGplayer changes its layout, the panel shows a warning. That way you know which numbers to discount.
+If TCGPlus can't read part of a page, for example after TCGplayer changes its layout, the panel shows a warning. That way you know which numbers to discount. If a seller's location can't be loaded, the filter keeps that listing visible.
 
 ### Check whether your whole cart is worth it
 
