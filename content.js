@@ -79,6 +79,22 @@
   // multi-minute cadence, and a single search-list view rarely has more
   // than ~20 products visible.
 
+  // The SKU list is cached on its own: Always Near Mint reads it too, to
+  // tell sealed product from cards. Null (retried) means the fetch failed.
+  /** @type {Map<number, Promise<any[] | null>>} */
+  const productSkusCache = new Map();
+  function fetchProductSkus(productId) {
+    return cacheUntilNull(productSkusCache, productId, async () => {
+      const r = await fetch(PRODUCT_DETAILS_API(productId), {
+        credentials: 'omit',
+        headers: { accept: 'application/json' },
+      });
+      if (!r.ok) return null;
+      const details = await r.json();
+      return Array.isArray(details && details.skus) ? details.skus : [];
+    });
+  }
+
   /** @type {Map<number, Promise<Map<string, number> | null>>} */
   const productSkuPricingCache = new Map();
 
@@ -89,13 +105,8 @@
   function fetchProductSkuPricing(productId) {
     if (!Number.isFinite(productId)) return Promise.resolve(null);
     return cacheUntilNull(productSkuPricingCache, productId, async () => {
-      const dResp = await fetch(PRODUCT_DETAILS_API(productId), {
-        credentials: 'omit',
-        headers: { accept: 'application/json' },
-      });
-      if (!dResp.ok) return null;
-      const details = await dResp.json();
-      const skus = Array.isArray(details && details.skus) ? details.skus : [];
+      const skus = await fetchProductSkus(productId);
+      if (!skus) return null;
       const skuIds = skus.map((s) => s && s.sku).filter((x) => Number.isFinite(x));
       if (!skuIds.length) return new Map();
       const pResp = await fetch(SKU_MARKET_PRICE_API, {
@@ -169,11 +180,36 @@
     }
   }
 
-  /** @param {{ pageLoad?: boolean }} [opts]  pageLoad: called while bootstrapping a fresh document. */
-  function enforceNearMint(opts) {
+  /**
+   * True when TCGplayer lists this page's product but not in Near Mint, as
+   * with sealed product. Unknown (no SKUs, failed lookup) counts as false.
+   */
+  async function productHasNoNearMint() {
+    const m = location.pathname.match(/\/product\/(\d+)/);
+    const skus = m && (await fetchProductSkus(Number(m[1])));
+    return !!skus && skus.length > 0 && !skus.some((s) => s && s.condition === 'Near Mint');
+  }
+
+  /**
+   * @param {{ pageLoad?: boolean, removeOnly?: boolean }} [opts]
+   *   pageLoad: called while bootstrapping a fresh document.
+   *   removeOnly: only take the filter off a page that can't match it; used
+   *   for filter changes on the same page, where adding it back could loop
+   *   (#196).
+   */
+  async function enforceNearMint(opts) {
     if (!forceNearMint) return;
-    const target = nearMintUrl(location.href);
+    const href = location.href;
+    const noNearMint = await productHasNoNearMint();
+    // The user may have moved on, or switched the setting off, meanwhile.
+    if (!forceNearMint || location.href !== href) return;
+    const target = nearMintUrl(href, { noNearMint });
     if (!target) return;
+    if (!new URL(target).searchParams.has('Condition')) {
+      location.replace(target);
+      return;
+    }
+    if (opts && opts.removeOnly) return;
     if (opts && opts.pageLoad && redirectedJustNow()) return;
     try {
       sessionStorage.setItem(NEAR_MINT_REDIRECT_KEY, JSON.stringify({ path: location.pathname, at: Date.now() }));
@@ -1334,7 +1370,13 @@
     // reloads into the same state forever (#196).
     if (location.pathname !== lastScanPath) {
       lastScanPath = location.pathname;
+      lastScanSearch = location.search;
       enforceNearMint();
+    } else if (location.search !== lastScanSearch) {
+      // Switching a search to sealed product keeps the Near Mint filter we
+      // added, which would hide every result (#224).
+      lastScanSearch = location.search;
+      enforceNearMint({ removeOnly: true });
     }
     watchCartCount();
     renderCartBadge();
@@ -1347,6 +1389,7 @@
   }
 
   let lastScanPath = location.pathname;
+  let lastScanSearch = location.search;
   let scanTimer = null;
   const observer = new MutationObserver((mutations) => {
     if (scanTimer) return;

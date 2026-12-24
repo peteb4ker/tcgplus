@@ -49,7 +49,7 @@ declare function parseConditionAndVariant(text: string | null | undefined): {
   variant: string | null;
 };
 declare function getUrlConditions(url: string | URL | null | undefined): string[];
-declare function nearMintUrl(href: string): string | null;
+declare function nearMintUrl(href: string, opts?: { noNearMint?: boolean }): string | null;
 declare function listingMatchesHeadlineCondition(
   listingCondition: string | null | undefined,
   headlineConditions: string[] | null | undefined
