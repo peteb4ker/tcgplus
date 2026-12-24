@@ -33,7 +33,7 @@ Validate every DOM selector the extension depends on against the live TCGplayer 
 
 ## Probing for new selectors
 
-When a DOM check fails, find the replacement class names with a throwaway Playwright script in the same harness (headless, `channel: 'chromium'`, real-Chrome UA override, extension loaded). Never use the Chrome DevTools MCP — it drives the user's real browser and its findings don't reproduce in a fresh profile. Useful patterns:
+When a DOM check fails, find the replacement class names with a throwaway Playwright script on `launchWithExtension` and `REAL_USER_AGENT` from `tools/launch-extension.js`. Never probe in the user's own browser; findings there don't reproduce in a fresh profile. Useful patterns:
 
 - Enumerate candidate classes: query all elements, split classNames, filter by `/listing|seller|price|condition|shipping/i`, count occurrences.
 - Dump `outerHTML` samples of the first listing row and any price-guide/market block.
