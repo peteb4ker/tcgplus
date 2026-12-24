@@ -843,3 +843,20 @@ test('nearMintUrl adds the filter only where no condition is set', () => {
   assert.equal(lib.nearMintUrl(`${base}/product/1?Condition=Lightly+Played`), null);
   assert.equal(lib.nearMintUrl(`${base}/cart`), null);
 });
+
+test('nearMintUrl takes the filter off pages with nothing in Near Mint', () => {
+  const search = 'https://www.tcgplayer.com/search/pokemon/product';
+  assert.equal(
+    lib.nearMintUrl(`${search}?ProductTypeName=Sealed+Products&Condition=Near+Mint`),
+    `${search}?ProductTypeName=Sealed+Products`
+  );
+  assert.equal(lib.nearMintUrl(`${search}?ProductTypeName=Sealed+Products`), null);
+  assert.equal(
+    lib.nearMintUrl(`${search}?ProductTypeName=Cards|Sealed+Products`),
+    `${search}?ProductTypeName=Cards%7CSealed+Products&Condition=Near+Mint`
+  );
+  const product = 'https://www.tcgplayer.com/product/1';
+  assert.equal(lib.nearMintUrl(`${product}?Condition=Near+Mint`, { noNearMint: true }), product);
+  assert.equal(lib.nearMintUrl(product, { noNearMint: true }), null);
+  assert.equal(lib.nearMintUrl(`${product}?Condition=Damaged`, { noNearMint: true }), null);
+});
