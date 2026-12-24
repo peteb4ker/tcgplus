@@ -100,3 +100,17 @@ test('main-health watches every workflow that runs on main or on a release tag',
     assert.ok(health.includes(`'${name}'`), `add '${name}' (${f}) to main-health.yml`);
   }
 });
+
+// Files over 200 lines are followed less reliably, and a rule whose paths
+// match nothing silently never loads.
+test('agent guidance stays short and points at files that exist', () => {
+  assert.ok(read('CLAUDE.md').split('\n').length <= 200, 'move detail from CLAUDE.md to .claude/rules/ or a skill');
+  for (const f of fs.readdirSync(path.join(ROOT, '.claude/rules'))) {
+    const frontmatter = /^---\npaths:\n([\s\S]*?)\n---/.exec(read(`.claude/rules/${f}`));
+    assert.ok(frontmatter, `${f} has no paths, so it would load in every session`);
+    for (const [, pattern] of frontmatter[1].matchAll(/- '([^']+)'/g)) {
+      const target = pattern.replace(/\/\*.*$/, '');
+      assert.ok(fs.existsSync(path.join(ROOT, target)), `${f}: nothing matches ${pattern}`);
+    }
+  }
+});
