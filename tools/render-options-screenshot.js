@@ -19,6 +19,9 @@ async function main() {
     const swUrl = workers[0].url();
     const extensionId = new URL(swUrl).host;
 
+    // Show the page as it looks once a home state has been chosen.
+    await workers[0].evaluate(() => chrome.storage.local.set({ 'tcgplus.homeState': 'CA' }));
+
     const page = await ctx.newPage();
     await page.setViewportSize({ width: 760, height: 1100 });
     await page.goto(`chrome-extension://${extensionId}/options/index.html`, {

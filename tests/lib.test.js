@@ -936,3 +936,10 @@ test('every chip colour meets the WCAG AA contrast ratio (#230)', () => {
   for (let i = -10; i <= 120; i++) check(lib.chipColorForPct(i / 10), `${i / 10}%`);
   for (const cost of [0, 1.49, 3.99]) check(lib.chipForShipping(cost), `$${cost} shipping`);
 });
+
+test('defaultNearbyFor gives western states their neighbours and others none', () => {
+  assert.deepEqual([...lib.defaultNearbyFor('CA')], [...lib.DEFAULT_NEARBY]);
+  const oregon = lib.defaultNearbyFor('OR');
+  assert.ok(oregon.has('CA') && oregon.has('WA') && !oregon.has('OR'));
+  assert.equal(lib.defaultNearbyFor('TX').size, 0);
+});

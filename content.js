@@ -11,6 +11,9 @@
   // -- Settings state -----------------------------------------------------
   // Defaults; overridden in `loadSettings()` from chrome.storage.local.
   let homeState = 'CA';
+  // False until the user has picked a state: the panel then asks them to,
+  // rather than passing California off as their choice (#231).
+  let homeStateChosen = false;
   let nearbyStates = new Set(DEFAULT_NEARBY);
   let activeFilter = null;
   let forceNearMint = false;
@@ -38,7 +41,10 @@
    */
   function applySettings(stored) {
     const h = /** @type {string | undefined} */ (stored[STORAGE_KEYS.homeState]);
-    if (h && STATE_CODES.has(h)) homeState = h;
+    if (h && STATE_CODES.has(h)) {
+      homeState = h;
+      homeStateChosen = true;
+    }
     const n = sanitizeNearbyStates(stored[STORAGE_KEYS.nearbyStates], homeState);
     if (n) nearbyStates = n;
     activeFilter = normalizeActiveFilter(stored[STORAGE_KEYS.activeFilter]);
@@ -1055,7 +1061,7 @@
       panel.addEventListener('click', (e) => {
         const target = /** @type {Element | null} */ (e.target);
         if (!target) return;
-        if (target.closest('.tcgplus-settings-toggle')) {
+        if (target.closest('.tcgplus-settings-toggle, .tcgplus-panel-setup')) {
           chrome.runtime.sendMessage({ type: 'tcgplus.openOptionsPage' });
           return;
         }
@@ -1091,7 +1097,10 @@
       degradations.size > 0
         ? `<div class="tcgplus-panel-warnings">${[...degradations.values()].map((m) => `<div class="tcgplus-panel-warning">${m}</div>`).join('')}</div>`
         : '';
-    const wantHtml = `<div class="tcgplus-panel-title">Vendor Locations${gear}</div>${warningsHtml}${rowsHtml}`;
+    const setupHtml = homeStateChosen
+      ? ''
+      : '<button type="button" class="tcgplus-panel-setup">Choose your home state</button>';
+    const wantHtml = `<div class="tcgplus-panel-title">Vendor Locations${gear}</div>${warningsHtml}${rowsHtml}${setupHtml}`;
     // Compare before set (same pattern as renderOosBanner): renderPanel
     // runs on every debounced scan, and an unconditional innerHTML write
     // rebuilds the panel DOM each time — churn, plus it kills in-panel
@@ -1452,8 +1461,9 @@
     let needsNearMint = false;
     if (changes[STORAGE_KEYS.homeState]) {
       const v = changes[STORAGE_KEYS.homeState].newValue;
-      if (typeof v === 'string' && STATE_CODES.has(v) && v !== homeState) {
+      if (typeof v === 'string' && STATE_CODES.has(v)) {
         homeState = v;
+        homeStateChosen = true;
         if (nearbyStates.has(v)) nearbyStates.delete(v);
         needsReclassify = true;
       }
