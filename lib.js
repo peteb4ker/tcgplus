@@ -1,6 +1,6 @@
 // Pure helpers shared between the content script and unit tests.
-// Loaded as a content script before content.js (see manifest.json), so its
-// top-level declarations are available to content.js in the same isolated
+// Loaded as a content script before content/ (see manifest.json), so its
+// top-level declarations are available to content/ in the same isolated
 // world. Also exported via CommonJS for `node --test`.
 
 const STATES = [
@@ -791,7 +791,7 @@ function createCoalescedRunner(fn) {
  *   - hide off → "X tiles with no ..." + button to hide
  *
  * The button label and the target setting value are returned together so
- * the click handler in content.js can just persist `nextHide` without any
+ * the click handler in content/oos-banner.js can just persist `nextHide` without any
  * extra branching.
  *
  * @param {number} oosCount  number of `.search-result:has(.mp-oos-badge)` tiles

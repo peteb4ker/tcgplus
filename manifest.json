@@ -27,7 +27,22 @@
   "content_scripts": [
     {
       "matches": ["https://www.tcgplayer.com/*"],
-      "js": ["lib.js", "storage.js", "content.js"],
+      "js": [
+        "lib.js",
+        "storage.js",
+        "content/settings.js",
+        "content/api.js",
+        "content/panel.js",
+        "content/listing-chips.js",
+        "content/near-mint.js",
+        "content/cart-badge.js",
+        "content/grid-chips.js",
+        "content/cart-chips.js",
+        "content/cart-verdict.js",
+        "content/seller-location.js",
+        "content/oos-banner.js",
+        "content/main.js"
+      ],
       "css": ["content.css"],
       "run_at": "document_idle"
     }

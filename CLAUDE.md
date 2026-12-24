@@ -57,13 +57,13 @@ Releasing is a separate, user-requested step: use the `release` skill.
 
 Plain Manifest V3, **no build step and zero runtime dependencies**: what ships is the source. Content scripts share one global scope, in the order `manifest.json` lists them.
 
-- `lib.js`: pure helpers. No DOM, no fetches, no state. Tests `require()` it. New logic goes here, with a test, whenever it can be pure.
+- `lib.js`: pure helpers. No DOM, no fetches, no state. Tests `require()` it. New logic goes here, with a test, whenever it can be pure. A new export also needs its one-line entry in `types/globals.d.ts`; `npm test` prints the line to add.
 - `storage.js`: settings over `chrome.storage.local`, with every key in `STORAGE_KEYS`. Also used by the options page. When you rename or remove a key, migrate old values on load. **Only the content script may call `migrateFromLocalStorageIfNeeded`**: the options page has a different `localStorage`, so running it there would set the "migrated" flag and block the real migration (#178).
-- `content.js`: everything stateful on the page: fetches, observers, rendering.
+- `content/`: everything stateful on the page, one file per feature. `main.js` loads last: it rescans when the page changes, applies settings changes and starts everything up. A new file needs an entry in `manifest.json`. A top-level constant that uses another file's name when it loads must come after that file.
 - `content.css`: all styling, `tcgplus-` classes only.
 - `background.js`: opens the options page. Content scripts can't, so they message it.
 - `options/`: the settings page. Settings UI goes here, not in the panel.
 - `tools/runtime-files.js`: the shipped file list, derived from the manifest. The release zip and dev build use it.
 - `tests/repo.test.js`: the repo's own rules as tests: allowed hosts, load order, CSS scoping, store copy, and more. **When a new rule can be checked by a script, add it there rather than here.**
 
-Dev dependencies are fine when they earn their place. Types are JSDoc checked by `tsc`; there are no `.ts` files except the ambient declarations in `types/`.
+Dev dependencies are fine when they earn their place. Types are JSDoc checked by `tsc`, which also catches undefined names across files; there are no `.ts` files except the ambient declarations in `types/`.

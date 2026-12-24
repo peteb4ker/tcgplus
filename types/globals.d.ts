@@ -1,10 +1,11 @@
-// Ambient declarations so tsc --checkJs can see the symbols that lib.js
-// exposes to content.js via the shared content-script isolated world.
-// These mirror module.exports from lib.js. Update both together.
+// The types that JSDoc in the shipped scripts refers to, and the names that
+// lib.js and storage.js share with the other scripts through the page's global
+// scope. tsc treats those two as modules because tests require() them, so
+// their names need declaring here. Types come from the JSDoc in each file.
+// tests/repo.test.js fails if an export is missing.
 
 type Tier = 'home' | 'nearby' | 'other' | 'intl';
 type ChipColor = { bg: string; fg: string };
-type ShippingChip = ChipColor & { text: string };
 type SellerInfo = {
   addressCity?: string;
   addressTerritory?: string;
@@ -12,120 +13,49 @@ type SellerInfo = {
   location?: string;
 };
 
-declare const STATES: ReadonlyArray<readonly [string, string]>;
-declare const STATE_NAMES: Record<string, string>;
-declare const STATE_CODES: Set<string>;
-declare const DEFAULT_NEARBY: ReadonlyArray<string>;
-declare function defaultNearbyFor(homeState: string): Set<string>;
-declare const VALID_TIERS: Set<string>;
-declare const FREE_SHIP_THRESHOLD: number;
+// lib.js
+declare const STATES: typeof import('../lib.js').STATES;
+declare const STATE_NAMES: typeof import('../lib.js').STATE_NAMES;
+declare const STATE_CODES: typeof import('../lib.js').STATE_CODES;
+declare const DEFAULT_NEARBY: typeof import('../lib.js').DEFAULT_NEARBY;
+declare const defaultNearbyFor: typeof import('../lib.js').defaultNearbyFor;
+declare const VALID_TIERS: typeof import('../lib.js').VALID_TIERS;
+declare const FREE_SHIP_THRESHOLD: typeof import('../lib.js').FREE_SHIP_THRESHOLD;
+declare const parsePrice: typeof import('../lib.js').parsePrice;
+declare const parseShippingCost: typeof import('../lib.js').parseShippingCost;
+declare const parseUsdAmount: typeof import('../lib.js').parseUsdAmount;
+declare const parseQuantityValue: typeof import('../lib.js').parseQuantityValue;
+declare const computeCartVerdict: typeof import('../lib.js').computeCartVerdict;
+declare const TCG_CONDITIONS: typeof import('../lib.js').TCG_CONDITIONS;
+declare const skuLookupKey: typeof import('../lib.js').skuLookupKey;
+declare const capConditionMarkets: typeof import('../lib.js').capConditionMarkets;
+declare const parseConditionAndVariant: typeof import('../lib.js').parseConditionAndVariant;
+declare const getUrlConditions: typeof import('../lib.js').getUrlConditions;
+declare const nearMintUrl: typeof import('../lib.js').nearMintUrl;
+declare const listingMatchesHeadlineCondition: typeof import('../lib.js').listingMatchesHeadlineCondition;
+declare const extractSellerKey: typeof import('../lib.js').extractSellerKey;
+declare const classifyState: typeof import('../lib.js').classifyState;
+declare const stateCodeFromInfo: typeof import('../lib.js').stateCodeFromInfo;
+declare const formatLocation: typeof import('../lib.js').formatLocation;
+declare const chipColorForPct: typeof import('../lib.js').chipColorForPct;
+declare const chipForShipping: typeof import('../lib.js').chipForShipping;
+declare const formatAbsDiff: typeof import('../lib.js').formatAbsDiff;
+declare const formatPctDiff: typeof import('../lib.js').formatPctDiff;
+declare const tierLabel: typeof import('../lib.js').tierLabel;
+declare const isOurNode: typeof import('../lib.js').isOurNode;
+declare const createDegradationTracker: typeof import('../lib.js').createDegradationTracker;
+declare const createCoalescedRunner: typeof import('../lib.js').createCoalescedRunner;
+declare const cacheUntilNull: typeof import('../lib.js').cacheUntilNull;
+declare const describeOosBanner: typeof import('../lib.js').describeOosBanner;
+declare const effectiveDealShipping: typeof import('../lib.js').effectiveDealShipping;
+declare const sanitizeNearbyStates: typeof import('../lib.js').sanitizeNearbyStates;
+declare const normalizeActiveFilter: typeof import('../lib.js').normalizeActiveFilter;
 
-declare const TCG_CONDITIONS: ReadonlyArray<string>;
-declare function skuLookupKey(
-  condition: string | null | undefined,
-  variant: string | null | undefined,
-  language?: string | null
-): string;
-declare function capConditionMarkets(markets: Map<string, number>): Map<string, number>;
-declare function parsePrice(text: string | null | undefined): number | null;
-declare function parseShippingCost(text: string | null | undefined): number | null;
-declare function parseUsdAmount(text: string | null | undefined): number | null;
-declare function parseQuantityValue(value: string | number | null | undefined): number;
-type CartVerdict = {
-  marketValue: number;
-  itemsTotal: number;
-  shipping: number;
-  tax: number;
-  allIn: number;
-  delta: number;
-  pct: number;
-  unitCount: number;
-  unresolvedCount: number;
-  coverageOk: boolean;
-};
-declare function computeCartVerdict(opts: {
-  items: Array<{ price: number; qty?: number; market?: number | null }>;
-  itemsTotal?: number | null;
-  shipping?: number | null;
-  tax?: number | null;
-}): CartVerdict | null;
-declare function parseConditionAndVariant(text: string | null | undefined): {
-  condition: string | null;
-  variant: string | null;
-  language: string | null;
-};
-declare function getUrlConditions(url: string | URL | null | undefined): string[];
-declare function nearMintUrl(href: string, opts?: { noNearMint?: boolean }): string | null;
-declare function listingMatchesHeadlineCondition(
-  listingCondition: string | null | undefined,
-  headlineConditions: string[] | null | undefined
-): boolean;
-declare function extractSellerKey(href: string | null | undefined): string | null;
-declare function classifyState(stateCode: string, homeState: string, nearbyStates?: Set<string>): Tier;
-declare function stateCodeFromInfo(info: SellerInfo | null | undefined): string;
-declare function formatLocation(info: SellerInfo | null | undefined): string;
-declare function chipColorForPct(pct: number): ChipColor;
-declare function chipForShipping(cost: number): ShippingChip;
-declare function formatAbsDiff(diff: number): string;
-declare function formatPctDiff(pct: number): string;
-declare function tierLabel(tier: Tier, homeState: string, stateNames?: Record<string, string>): string;
-declare function isOurNode(n: Node | null | undefined): boolean;
-
-type DegradationTracker = {
-  mark: (key: string, message: string) => void;
-  clear: (key: string) => void;
-  entries: Map<string, string>;
-};
-declare function createDegradationTracker(opts?: {
-  debounceMs?: number;
-  onChange?: () => void;
-  log?: (msg: string) => void;
-  setTimeoutFn?: typeof setTimeout;
-  clearTimeoutFn?: typeof clearTimeout;
-}): DegradationTracker;
-
-declare function createCoalescedRunner(fn: () => Promise<void> | void): () => Promise<void>;
-
-declare function cacheUntilNull<V>(
-  cache: Map<any, Promise<V | null>>,
-  key: any,
-  fetcher: () => Promise<V | null> | V | null
-): Promise<V | null>;
-
-type OosBannerDescription = {
-  text: string;
-  button: string;
-  nextHide: boolean;
-};
-declare function describeOosBanner(oosCount: number, hideOOS: boolean): OosBannerDescription | null;
-declare function sanitizeNearbyStates(raw: unknown, homeState: string): Set<string> | null;
-declare function normalizeActiveFilter(raw: unknown): 'home' | 'nearby' | 'other' | null;
-declare function effectiveDealShipping(o: {
-  price: number;
-  shipping: number;
-  promoFree: boolean;
-  sellerCart: number;
-}): { shipping: number; reason: 'seller-in-cart' | 'promo' | 'listed' };
-
-// storage.js — chrome.storage.local helpers shared by content.js and the options page.
-
-type StorageKeyMap = {
-  homeState: string;
-  nearbyStates: string;
-  activeFilter: string;
-  hideBreakdown: string;
-  hideRecommendations: string;
-  hideFooter: string;
-  forceNearMint: string;
-  hideOOS: string;
-  migrated: string;
-};
-
-declare const STORAGE_KEYS: StorageKeyMap;
-declare const ALL_STORAGE_KEYS: ReadonlyArray<string>;
-declare const HIDE_TOGGLES: ReadonlyArray<{ id: string; storageKey: string; bodyClass: string }>;
-
-declare function loadAllSettings(): Promise<Record<string, unknown>>;
-declare function saveSetting(key: string, value: unknown): Promise<void>;
-declare function removeSetting(key: string): Promise<void>;
-declare function migrateFromLocalStorageIfNeeded(): Promise<void>;
+// storage.js
+declare const STORAGE_KEYS: typeof import('../storage.js').STORAGE_KEYS;
+declare const ALL_STORAGE_KEYS: typeof import('../storage.js').ALL_STORAGE_KEYS;
+declare const HIDE_TOGGLES: typeof import('../storage.js').HIDE_TOGGLES;
+declare const loadAllSettings: typeof import('../storage.js').loadAllSettings;
+declare const saveSetting: typeof import('../storage.js').saveSetting;
+declare const removeSetting: typeof import('../storage.js').removeSetting;
+declare const migrateFromLocalStorageIfNeeded: typeof import('../storage.js').migrateFromLocalStorageIfNeeded;
