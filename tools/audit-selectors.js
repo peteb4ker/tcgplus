@@ -18,15 +18,8 @@
 // any current set's search page) — the checks are page-shape-relative,
 // not content-specific.
 
-const path = require('node:path');
 const fs = require('node:fs/promises');
-const os = require('node:os');
-const { chromium } = require('@playwright/test');
-
-const ROOT = path.resolve(__dirname, '..');
-const REAL_UA =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+const { launchWithExtension, REAL_USER_AGENT } = require('./launch-extension.js');
 
 const PAGES = [
   {
@@ -150,18 +143,9 @@ async function runChecks(page, type) {
 }
 
 (async () => {
-  const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'tcg-audit-'));
-  const ctx = await chromium.launchPersistentContext(userDataDir, {
-    channel: 'chromium',
-    args: [
-      '--headless=new',
-      `--disable-extensions-except=${ROOT}`,
-      `--load-extension=${ROOT}`,
-      '--no-default-browser-check',
-      '--no-first-run',
-    ],
+  const { ctx, userDataDir } = await launchWithExtension({
     viewport: { width: 1280, height: 720 },
-    userAgent: REAL_UA,
+    userAgent: REAL_USER_AGENT,
   });
   const page = ctx.pages()[0] || (await ctx.newPage());
 

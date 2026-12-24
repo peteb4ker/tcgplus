@@ -1,34 +1,12 @@
 // @ts-check
-// Helpers for launching Chromium with the unpacked TCGPlus extension and
-// intercepting tcgplayer.com / infinite-api / mpgateway requests
-// so tests run with no real network.
+// Helpers for the e2e suite: the shared extension launcher, plus mocks for
+// every TCGplayer request so tests run with no real network.
 
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { chromium } = require('@playwright/test');
+const { launchWithExtension, EXT_PATH } = require('../../tools/launch-extension.js');
 
-const EXT_PATH = path.resolve(__dirname, '..', '..');
 const FIXTURES = path.resolve(__dirname, '..', 'fixtures');
-
-/**
- * Launch a persistent Chromium context with the TCGPlus extension loaded.
- * Returns the context plus a helper to register tcgplayer.com routes on a
- * page. Each test should call ctx.close() when done.
- */
-async function launchWithExtension() {
-  const userDataDir = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'tcgplus-e2e-'));
-  const ctx = await chromium.launchPersistentContext(userDataDir, {
-    channel: 'chromium',
-    args: [
-      '--headless=new',
-      `--disable-extensions-except=${EXT_PATH}`,
-      `--load-extension=${EXT_PATH}`,
-      '--no-default-browser-check',
-      '--no-first-run',
-    ],
-  });
-  return { ctx, userDataDir };
-}
 
 /**
  * Wire up route handlers so any TCGplayer fetch is served from a fixture
