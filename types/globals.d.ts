@@ -20,7 +20,11 @@ declare const VALID_TIERS: Set<string>;
 declare const FREE_SHIP_THRESHOLD: number;
 
 declare const TCG_CONDITIONS: ReadonlyArray<string>;
-declare function skuLookupKey(condition: string | null | undefined, variant: string | null | undefined): string;
+declare function skuLookupKey(
+  condition: string | null | undefined,
+  variant: string | null | undefined,
+  language?: string | null
+): string;
 declare function capConditionMarkets(markets: Map<string, number>): Map<string, number>;
 declare function parsePrice(text: string | null | undefined): number | null;
 declare function parseShippingCost(text: string | null | undefined): number | null;
@@ -47,6 +51,7 @@ declare function computeCartVerdict(opts: {
 declare function parseConditionAndVariant(text: string | null | undefined): {
   condition: string | null;
   variant: string | null;
+  language: string | null;
 };
 declare function getUrlConditions(url: string | URL | null | undefined): string[];
 declare function nearMintUrl(href: string, opts?: { noNearMint?: boolean }): string | null;

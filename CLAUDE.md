@@ -235,8 +235,8 @@ The Deal chip's logic is one of the few things that's hard to verify by reading 
 - The per-SKU market price from TCGplayer's pricing endpoints. This is the primary source:
   - `mp-search-api.tcgplayer.com/v2/product/<id>/details` returns the product's SKU list `[{sku, condition, variant, language}, …]`.
   - `mpgateway.tcgplayer.com/v1/pricepoints/marketprice/skus/search` (POST `{skuIds: […]}`) returns `[{skuId, marketPrice, …}]`.
-  - The extension matches each listing to its SKU by parsing the condition cell text (e.g. `"Near Mint Reverse Holofoil"` → condition `"Near Mint"`, variant `"Reverse Holofoil"`) and uses that SKU's `marketPrice`.
-  - `capConditionMarkets` (`lib.js`) then caps each condition tier at the best condition above it within the same variant. TCGplayer's thin condition tiers recalculate late and can otherwise price LP above NM (#111).
+  - The extension matches each listing to its SKU by parsing the condition cell text (e.g. `"Near Mint Reverse Holofoil - Japanese"` → condition `"Near Mint"`, variant `"Reverse Holofoil"`, language `"Japanese"`; no suffix means English, and sealed product is `"Unopened"`) and uses that SKU's `marketPrice`.
+  - `capConditionMarkets` (`lib.js`) then caps each condition tier at the best condition above it within the same variant and language. TCGplayer's thin condition tiers recalculate late and can otherwise price LP above NM (#111).
   - Results are cached per productId for the page lifetime in `productSkuPricingCache`.
 - The fallback page market price, used only when the per-SKU lookup fails: `.price-points__upper__price` on product pages, and `.product-info__market-price--value` / `.product-card__market-price--value` on search pages. The fallback only applies when the listing's condition matches the URL `Condition=` param (default `Near Mint`). A mismatched listing gets the shipping chip only, not a misleading delta.
 
