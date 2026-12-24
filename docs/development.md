@@ -24,7 +24,8 @@ The files in `.dev/` are copies, not symlinks, because Chrome on macOS silently 
 
 ## Tests
 
-- `tests/`: Node `--test` unit tests for the pure helpers in `lib.js`. Every new helper needs a test.
+- `tests/lib.test.js`: Node `--test` unit tests for the pure helpers in `lib.js`. Every new helper needs a test.
+- `tests/repo.test.js`: checks on the repo itself, such as which hosts the extension may call and that every shipped file exists.
 - `e2e/`: Playwright tests that load the unpacked extension into headless Chromium and run the content script and options page against mocked TCGplayer pages. They cover the panel, chips, cart and checkout verdicts, filters and the out-of-stock banner.
 
 ## Checking selectors against the live site
@@ -35,8 +36,8 @@ TCGplayer changes its pages without warning. `npm run audit:selectors` loads the
 
 Every pull request must pass:
 
-- **Validate**: manifest checks, JS syntax, Prettier, ESLint, and `tsc --checkJs` over the JSDoc types.
-- **Test**: the Node unit tests.
+- **Validate**: Prettier, ESLint, and `tsc --checkJs` over the JSDoc types.
+- **Test**: the Node unit tests and repo checks.
 - **E2E**: the Playwright suite.
 - **CodeQL**: static analysis.
 - **Conventional commits**: the PR title must be a Conventional Commits string, since it becomes the squash-merge commit on `main`.
