@@ -151,9 +151,9 @@ The CWS publish step sometimes fails with `ITEM_NOT_UPDATABLE`. This happens whe
 1. Wait until the in-flight version reaches **Published** in the dev console. Go by the dashboard banner, not the email.
 2. Re-run the workflow via `workflow_dispatch` against the existing tag, from the Actions tab or with:
    ```sh
-   gh workflow run release.yml --repo peteb4ker/tcgplus -f tag=vX.Y.Z
+   gh workflow run release.yml --repo peteb4ker/tcgplus --ref vX.Y.Z -f tag=vX.Y.Z
    ```
-   The build-zip and CWS-publish steps run. The create-release step is skipped because the release already exists.
+   `--ref` makes the run use the workflow as it was at that tag, so it matches the tag's own files. The build-zip and CWS-publish steps run. The create-release step is skipped because the release already exists.
 
 Do **not** bump to the next patch to recover. Do **not** delete and recreate the tag; GitHub repo rules block recreating recent tags.
 
@@ -251,7 +251,9 @@ When you change `effectiveDealShipping` in `lib.js`, or `renderDealChipHtml` or 
 - `background.js`: the MV3 service worker. It opens the options page from the toolbar action icon and from the panel's gear button. Content scripts can't call `chrome.runtime.openOptionsPage`, so they message the worker.
 - `options/`: the settings page (`index.html`, `options.js`, `options.css`), referenced from `manifest.json` `options_page`. Settings UI lives here, not in the floating panel. It reads and writes through `storage.js`.
 - `manifest.json`: the MV3 manifest. `lib.js` and `storage.js` must come before `content.js` in `content_scripts.js`.
-- `tests/`: Node `--test` unit tests for `lib.js` only. Add a test for every new helper.
+- `tests/lib.test.js`: Node `--test` unit tests for `lib.js`. Add a test for every new helper.
+- `tests/repo.test.js`: the repo's own rules as tests. When a new rule can be checked by a script, add it here rather than only writing it down.
+- `tools/runtime-files.js`: the list of files the extension ships, derived from `manifest.json`. The release zip and the dev build use it, so a file added to the manifest (or to `options/`) ships without further changes.
 - `e2e/`: Playwright tests that load the unpacked extension into Chromium and exercise the content script and options page against mocked TCGplayer routes. Add a test when you change panel rendering, chip placement, cart fetching, or other cross-cutting behaviour.
 
 ## TCGplayer DOM survival rules
@@ -282,8 +284,8 @@ Critical paths:
 
 `.github/workflows/ci.yml` runs three jobs:
 
-- `Validate`: manifest sanity checks, including that every file the manifest references exists (content scripts, `background.service_worker`, `options_page`, `icons`, `action.default_icon`); `node --check` on every runtime JS file; Prettier; ESLint; `tsc --checkJs`.
-- `Test`: `npm test` (Node `--test`) over the `lib.js` pure helpers.
+- `Validate`: Prettier; ESLint; `tsc --checkJs`.
+- `Test`: `npm test` (Node `--test`) over the `lib.js` pure helpers, plus the repo rules in `tests/repo.test.js` (manifest, shipped files, hosts, CSS scoping, store copy, workflow monitoring).
 - `E2E`: `npm run test:e2e` (Playwright). It loads the unpacked extension into headless Chromium with mocked TCGplayer routes and checks the panel, chips, Deal math, cart subtotal, cart and checkout verdicts, filters, Always Near Mint, the OOS banner, and the options page.
 
 Two more workflows run on every PR: `codeql.yml` (check `Analyze (javascript)`) and `pr-title.yml` (check `Conventional commits`). Branch protection on `main` requires all five checks: `Validate`, `Test`, `E2E`, `Analyze (javascript)`, and `Conventional commits`.
