@@ -138,7 +138,7 @@ To ship:
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
-4. The tag triggers `.github/workflows/release.yml`. It builds the zip, creates a GitHub Release with notes generated from the merged PR titles, and pushes the zip to the Chrome Web Store if all four `CWS_*` secrets are set.
+4. The tag triggers `.github/workflows/release.yml`. It stops if the tag doesn't match the `manifest.json` version or `npm run check` fails. Otherwise it builds the zip, creates a GitHub Release with notes generated from the merged PR titles, and pushes the zip to the Chrome Web Store if all four `CWS_*` secrets are set.
 
 There is no `CHANGELOG.md`. Release notes are generated on the GitHub Releases tab from the merged PRs.
 
@@ -295,7 +295,7 @@ If you change CI, update this section. If you add a required check, also update 
 Do both of these every time:
 
 1. **Add a status badge to the README.** The pattern is `https://github.com/peteb4ker/tcgplus/actions/workflows/<file>.yml/badge.svg?branch=main`. Without a badge, the workflow's failures go unnoticed until someone opens the Actions tab.
-2. **Add the workflow to `.github/workflows/main-health.yml`.** That workflow listens for `workflow_run.completed` from a fixed list of workflows and files a tracking issue (label `main-health`) when one fails on `main`. Add the new workflow's `name:` to that list. Do the same when you rename a workflow.
+2. **Add the workflow to `.github/workflows/main-health.yml`.** That workflow listens for `workflow_run.completed` from a fixed list of workflows and files a tracking issue (label `main-health`) when one fails on `main`, or when a release fails on its tag. Add the new workflow's `name:` to that list. Do the same when you rename a workflow.
 
 ## Other things to keep in mind
 
