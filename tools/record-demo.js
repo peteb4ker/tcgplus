@@ -17,10 +17,9 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const { spawn, spawnSync } = require('node:child_process');
-const { chromium } = require('@playwright/test');
+const { launchWithExtension, REAL_USER_AGENT } = require('./launch-extension.js');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-const EXT_PATH = REPO_ROOT;
 const OUT_PATH = path.join(REPO_ROOT, 'docs', 'images', 'demo.gif');
 
 // The set's grid view. Bare URL — `Sort=` URL param is ignored by
@@ -293,30 +292,13 @@ function runFfmpeg(inputWebm, outputGif, keepRanges) {
 async function main() {
   requireFfmpeg();
 
-  const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'tcgplus-demo-'));
   const videoDir = await fs.mkdtemp(path.join(os.tmpdir(), 'tcgplus-video-'));
 
-  // Playwright-bundled Chromium in `--headless=new` mode so the recorder
-  // doesn't take over the user's screen. The earlier headless attempt
-  // failed because we'd combined it with `channel: 'chrome'` (which
-  // doesn't load --load-extension reliably); bundled Chromium handles
-  // it. Override the User-Agent so TCGplayer doesn't reject us via the
-  // "HeadlessChrome" UA token.
-  const REAL_UA =
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' +
-    '(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
-  const ctx = await chromium.launchPersistentContext(userDataDir, {
-    channel: 'chromium',
-    args: [
-      '--headless=new',
-      `--disable-extensions-except=${EXT_PATH}`,
-      `--load-extension=${EXT_PATH}`,
-      '--no-default-browser-check',
-      '--no-first-run',
-      `--window-size=${VIEWPORT.width},${VIEWPORT.height}`,
-    ],
+  // Headless, so the recorder doesn't take over the user's screen.
+  const { ctx, userDataDir } = await launchWithExtension({
+    args: [`--window-size=${VIEWPORT.width},${VIEWPORT.height}`],
     viewport: VIEWPORT,
-    userAgent: REAL_UA,
+    userAgent: REAL_USER_AGENT,
     recordVideo: { dir: videoDir, size: VIEWPORT },
   });
   // Wall-clock origin for the ranges that playScript hands back to ffmpeg.
