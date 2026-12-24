@@ -22,6 +22,10 @@ test.describe('Options page live sync (regression for #102)', () => {
 
     const hideOOS = page.locator('#hide-oos');
     const homeSelect = page.locator('#home-state');
+    // The list is filled only once the page has read its settings. Without
+    // this wait, the empty select below matches too early and the write
+    // that follows can land before the page is listening for changes.
+    await expect(homeSelect.locator('option')).toHaveCount(52);
     await expect(hideOOS).not.toBeChecked();
     // Nothing chosen yet: a placeholder, not California (#231).
     await expect(homeSelect).toHaveValue('');
