@@ -56,30 +56,43 @@ test('parseShippingCost: nothing matches', () => {
 test('parseConditionAndVariant: base/normal cards (no variant suffix)', () => {
   // The listing-condition cell renders just the condition for base SKUs;
   // the API's SKU `variant` field for these is 'Normal'.
-  assert.deepEqual(lib.parseConditionAndVariant('Near Mint'), { condition: 'Near Mint', variant: 'Normal' });
+  assert.deepEqual(lib.parseConditionAndVariant('Near Mint'), {
+    condition: 'Near Mint',
+    variant: 'Normal',
+    language: 'English',
+  });
   assert.deepEqual(lib.parseConditionAndVariant('Lightly Played'), {
     condition: 'Lightly Played',
     variant: 'Normal',
+    language: 'English',
   });
-  assert.deepEqual(lib.parseConditionAndVariant('Damaged'), { condition: 'Damaged', variant: 'Normal' });
+  assert.deepEqual(lib.parseConditionAndVariant('Damaged'), {
+    condition: 'Damaged',
+    variant: 'Normal',
+    language: 'English',
+  });
 });
 
 test('parseConditionAndVariant: variant suffix (Holofoil / Reverse Holofoil)', () => {
   assert.deepEqual(lib.parseConditionAndVariant('Near Mint Holofoil'), {
     condition: 'Near Mint',
     variant: 'Holofoil',
+    language: 'English',
   });
   assert.deepEqual(lib.parseConditionAndVariant('Near Mint Reverse Holofoil'), {
     condition: 'Near Mint',
     variant: 'Reverse Holofoil',
+    language: 'English',
   });
   assert.deepEqual(lib.parseConditionAndVariant('Lightly Played Holofoil'), {
     condition: 'Lightly Played',
     variant: 'Holofoil',
+    language: 'English',
   });
   assert.deepEqual(lib.parseConditionAndVariant('Moderately Played Reverse Holofoil'), {
     condition: 'Moderately Played',
     variant: 'Reverse Holofoil',
+    language: 'English',
   });
 });
 
@@ -88,20 +101,23 @@ test('parseConditionAndVariant: whitespace, casing, unknown', () => {
   assert.deepEqual(lib.parseConditionAndVariant('  Near Mint  '), {
     condition: 'Near Mint',
     variant: 'Normal',
+    language: 'English',
   });
   assert.deepEqual(lib.parseConditionAndVariant('Near Mint   Holofoil  '), {
     condition: 'Near Mint',
     variant: 'Holofoil',
+    language: 'English',
   });
   // Case-insensitive prefix match, but the canonical condition is returned.
   assert.deepEqual(lib.parseConditionAndVariant('near mint holofoil'), {
     condition: 'Near Mint',
     variant: 'holofoil',
+    language: 'English',
   });
   // Unknown / missing → both null so caller falls back to headline.
-  assert.deepEqual(lib.parseConditionAndVariant('Mint Holofoil'), { condition: null, variant: null });
-  assert.deepEqual(lib.parseConditionAndVariant(''), { condition: null, variant: null });
-  assert.deepEqual(lib.parseConditionAndVariant(null), { condition: null, variant: null });
+  assert.deepEqual(lib.parseConditionAndVariant('Mint Holofoil'), { condition: null, variant: null, language: null });
+  assert.deepEqual(lib.parseConditionAndVariant(''), { condition: null, variant: null, language: null });
+  assert.deepEqual(lib.parseConditionAndVariant(null), { condition: null, variant: null, language: null });
 });
 
 test('getUrlConditions: defaults to Near Mint when no Condition param', () => {
@@ -522,10 +538,10 @@ test('computeCartVerdict: coverageOk is true when no DOM items total is supplied
 });
 
 test('skuLookupKey lowercases, trims, and defaults the variant to Normal', () => {
-  assert.equal(lib.skuLookupKey('Near Mint', 'Holofoil'), 'near mint|holofoil');
-  assert.equal(lib.skuLookupKey('  Lightly Played ', ' Reverse Holofoil '), 'lightly played|reverse holofoil');
-  assert.equal(lib.skuLookupKey('Near Mint', null), 'near mint|normal');
-  assert.equal(lib.skuLookupKey('Near Mint', ''), 'near mint|normal');
+  assert.equal(lib.skuLookupKey('Near Mint', 'Holofoil'), 'near mint|holofoil|english');
+  assert.equal(lib.skuLookupKey('  Lightly Played ', ' Reverse Holofoil '), 'lightly played|reverse holofoil|english');
+  assert.equal(lib.skuLookupKey('Near Mint', null), 'near mint|normal|english');
+  assert.equal(lib.skuLookupKey('Near Mint', ''), 'near mint|normal|english');
 });
 
 test('capConditionMarkets caps stale worse-condition markets (Ampharos #111 replay)', () => {
@@ -533,51 +549,51 @@ test('capConditionMarkets caps stale worse-condition markets (Ampharos #111 repl
   // above NM because their thin tiers recalculated days later on a
   // falling card. HP absent. Damaged already monotonic.
   const input = new Map([
-    ['near mint|holofoil', 15.53],
-    ['lightly played|holofoil', 16.82],
-    ['moderately played|holofoil', 17.88],
-    ['damaged|holofoil', 13.74],
+    ['near mint|holofoil|english', 15.53],
+    ['lightly played|holofoil|english', 16.82],
+    ['moderately played|holofoil|english', 17.88],
+    ['damaged|holofoil|english', 13.74],
   ]);
   const out = lib.capConditionMarkets(input);
-  assert.equal(out.get('near mint|holofoil'), 15.53);
-  assert.equal(out.get('lightly played|holofoil'), 15.53);
-  assert.equal(out.get('moderately played|holofoil'), 15.53);
-  assert.equal(out.get('damaged|holofoil'), 13.74);
+  assert.equal(out.get('near mint|holofoil|english'), 15.53);
+  assert.equal(out.get('lightly played|holofoil|english'), 15.53);
+  assert.equal(out.get('moderately played|holofoil|english'), 15.53);
+  assert.equal(out.get('damaged|holofoil|english'), 13.74);
   // Input map untouched.
-  assert.equal(input.get('lightly played|holofoil'), 16.82);
+  assert.equal(input.get('lightly played|holofoil|english'), 16.82);
 });
 
 test('capConditionMarkets caps each variant independently', () => {
   const out = lib.capConditionMarkets(
     new Map([
-      ['near mint|normal', 1.0],
-      ['lightly played|normal', 2.0],
-      ['near mint|holofoil', 10.0],
-      ['lightly played|holofoil', 8.0],
+      ['near mint|normal|english', 1.0],
+      ['lightly played|normal|english', 2.0],
+      ['near mint|holofoil|english', 10.0],
+      ['lightly played|holofoil|english', 8.0],
     ])
   );
-  assert.equal(out.get('lightly played|normal'), 1.0);
-  assert.equal(out.get('near mint|holofoil'), 10.0);
-  assert.equal(out.get('lightly played|holofoil'), 8.0);
+  assert.equal(out.get('lightly played|normal|english'), 1.0);
+  assert.equal(out.get('near mint|holofoil|english'), 10.0);
+  assert.equal(out.get('lightly played|holofoil|english'), 8.0);
 });
 
 test('capConditionMarkets: missing better tiers do not cap, worse tiers chain', () => {
   // No NM: LP is the best available tier and stays as-is; MP caps to LP.
   const out = lib.capConditionMarkets(
     new Map([
-      ['lightly played|normal', 5.0],
-      ['moderately played|normal', 6.0],
+      ['lightly played|normal|english', 5.0],
+      ['moderately played|normal|english', 6.0],
     ])
   );
-  assert.equal(out.get('lightly played|normal'), 5.0);
-  assert.equal(out.get('moderately played|normal'), 5.0);
+  assert.equal(out.get('lightly played|normal|english'), 5.0);
+  assert.equal(out.get('moderately played|normal|english'), 5.0);
 });
 
 test('capConditionMarkets leaves monotonic maps unchanged and handles empty', () => {
   const monotonic = new Map([
-    ['near mint|normal', 3.0],
-    ['lightly played|normal', 2.5],
-    ['damaged|normal', 0.5],
+    ['near mint|normal|english', 3.0],
+    ['lightly played|normal|english', 2.5],
+    ['damaged|normal|english', 0.5],
   ]);
   assert.deepEqual([...lib.capConditionMarkets(monotonic)], [...monotonic]);
   assert.equal(lib.capConditionMarkets(new Map()).size, 0);
@@ -859,4 +875,34 @@ test('nearMintUrl takes the filter off pages with nothing in Near Mint', () => {
   assert.equal(lib.nearMintUrl(`${product}?Condition=Near+Mint`, { noNearMint: true }), product);
   assert.equal(lib.nearMintUrl(product, { noNearMint: true }), null);
   assert.equal(lib.nearMintUrl(`${product}?Condition=Damaged`, { noNearMint: true }), null);
+});
+
+test('parseConditionAndVariant reads sealed product and the language suffix', () => {
+  const parse = lib.parseConditionAndVariant;
+  assert.deepEqual(parse('Unopened'), { condition: 'Unopened', variant: 'Normal', language: 'English' });
+  assert.deepEqual(parse('Near Mint - Japanese'), { condition: 'Near Mint', variant: 'Normal', language: 'Japanese' });
+  assert.deepEqual(parse('Lightly Played Foil - Chinese (S)'), {
+    condition: 'Lightly Played',
+    variant: 'Foil',
+    language: 'Chinese (S)',
+  });
+});
+
+test('skuLookupKey and capConditionMarkets keep languages apart', () => {
+  const en = lib.skuLookupKey('Near Mint', 'Foil', 'English');
+  const ja = lib.skuLookupKey('Lightly Played', 'Foil', 'Japanese');
+  assert.equal(ja, 'lightly played|foil|japanese');
+  // A cheap English NM price must not cap the Japanese LP price.
+  const out = lib.capConditionMarkets(
+    new Map([
+      [en, 5],
+      [ja, 30],
+    ])
+  );
+  assert.equal(out.get(ja), 30);
+});
+
+test('listingMatchesHeadlineCondition accepts sealed product but not another language', () => {
+  assert.equal(lib.listingMatchesHeadlineCondition('Unopened', ['Near Mint']), true);
+  assert.equal(lib.listingMatchesHeadlineCondition('Near Mint - Japanese', ['Near Mint']), false);
 });

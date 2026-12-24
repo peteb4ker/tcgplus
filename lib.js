@@ -116,20 +116,45 @@ function parseShippingCost(text) {
 const TCG_CONDITIONS = ['Near Mint', 'Lightly Played', 'Moderately Played', 'Heavily Played', 'Damaged'];
 
 /**
- * Cache key for a per-SKU market price: lowercased `condition|variant`,
- * with 'Normal' as the default variant (the API's name for the base SKU).
+ * The condition TCGplayer gives sealed product and supplies. Kept out of
+ * TCG_CONDITIONS because it isn't a wear tier, so capConditionMarkets must
+ * not rank it against them.
+ */
+const UNOPENED_CONDITION = 'Unopened';
+
+/** Languages TCGplayer appends to a listing's condition, as in "Near Mint - Japanese". */
+const LISTING_LANGUAGES = [
+  'English',
+  'Chinese (S)',
+  'Chinese (T)',
+  'French',
+  'German',
+  'Italian',
+  'Japanese',
+  'Korean',
+  'Portuguese',
+  'Russian',
+  'Spanish',
+];
+
+/**
+ * Cache key for a per-SKU market price: lowercased
+ * `condition|variant|language`. The variant defaults to 'Normal' (the API's
+ * name for the base SKU) and the language to 'English' (which listings
+ * leave out).
  *
  * @param {string | null | undefined} condition
  * @param {string | null | undefined} variant
+ * @param {string | null | undefined} [language]
  * @returns {string}
  */
-function skuLookupKey(condition, variant) {
-  return `${(condition || '').trim().toLowerCase()}|${(variant || 'Normal').trim().toLowerCase()}`;
+function skuLookupKey(condition, variant, language) {
+  return [condition || '', variant || 'Normal', language || 'English'].map((s) => s.trim().toLowerCase()).join('|');
 }
 
 /**
  * Enforce condition monotonicity on a per-SKU market-price map (keys from
- * `skuLookupKey`): within each variant, a worse-condition copy of the same
+ * `skuLookupKey`): within each variant and language, a worse-condition copy of the same
  * card can never be worth more than a better-condition one. TCGplayer's
  * per-condition market prices break this on thin data — low-volume tiers
  * recalculate days later than Near Mint, so on a falling card the stale
@@ -194,15 +219,15 @@ function effectiveDealShipping(o) {
 }
 
 /**
- * Split a TCGplayer listing's condition text into a `{condition, variant}`
- * pair. The condition cell renders the variant inline as a suffix:
+ * Split a TCGplayer listing's condition text into condition, variant and
+ * language. The condition cell renders the last two inline as suffixes:
  *
- *   - "Near Mint"                  → { condition: 'Near Mint', variant: 'Normal' }
- *   - "Near Mint Holofoil"         → { condition: 'Near Mint', variant: 'Holofoil' }
- *   - "Lightly Played Reverse Holofoil"
- *                                 → { condition: 'Lightly Played', variant: 'Reverse Holofoil' }
+ *   - "Near Mint"                → Near Mint, Normal, English
+ *   - "Near Mint Holofoil"       → Near Mint, Holofoil, English
+ *   - "Near Mint Foil - Japanese" → Near Mint, Foil, Japanese
+ *   - "Unopened"                 → Unopened, Normal, English (sealed product)
  *
- * Returns `{ condition: null, variant: null }` when the text doesn't
+ * All three are null when the text doesn't
  * start with a known TCGplayer condition tier — caller falls back to
  * the headline market price in that case (preserves existing behaviour
  * if TCGplayer adds a new condition tier).
@@ -212,22 +237,26 @@ function effectiveDealShipping(o) {
  * base SKU.
  *
  * @param {string | null | undefined} text
- * @returns {{ condition: string | null, variant: string | null }}
+ * @returns {{ condition: string | null, variant: string | null, language: string | null }}
  */
 function parseConditionAndVariant(text) {
-  if (!text) return { condition: null, variant: null };
-  const trimmed = text.trim();
-  if (!trimmed) return { condition: null, variant: null };
-  for (const c of TCG_CONDITIONS) {
-    const lower = trimmed.toLowerCase();
-    const cLower = c.toLowerCase();
-    if (lower === cLower) return { condition: c, variant: 'Normal' };
-    if (lower.startsWith(cLower + ' ')) {
-      const variant = trimmed.slice(c.length).trim();
-      return { condition: c, variant: variant || 'Normal' };
+  let rest = (text || '').trim();
+  let language = 'English';
+  for (const l of LISTING_LANGUAGES) {
+    if (rest.toLowerCase().endsWith(` - ${l.toLowerCase()}`)) {
+      language = l;
+      rest = rest.slice(0, -(l.length + 3)).trim();
+      break;
     }
   }
-  return { condition: null, variant: null };
+  const lower = rest.toLowerCase();
+  for (const c of [...TCG_CONDITIONS, UNOPENED_CONDITION]) {
+    const cLower = c.toLowerCase();
+    if (lower === cLower || lower.startsWith(cLower + ' ')) {
+      return { condition: c, variant: rest.slice(c.length).trim() || 'Normal', language };
+    }
+  }
+  return { condition: null, variant: null, language: null };
 }
 
 /**
@@ -319,6 +348,9 @@ function listingMatchesHeadlineCondition(listingCondition, headlineConditions) {
     .trim()
     .toLowerCase();
   if (!norm) return true;
+  // Sealed product comes in one condition, so its headline price is for it
+  // whatever the address says.
+  if (norm === UNOPENED_CONDITION.toLowerCase()) return true;
   return headlineConditions.some((h) => h.trim().toLowerCase() === norm);
 }
 
