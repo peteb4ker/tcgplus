@@ -101,7 +101,7 @@
   // Null (evicted, retried next scan) is reserved for fetch failures.
   // A product that legitimately has no usable SKUs resolves to an empty
   // Map, which stays cached — re-fetching "nothing there" every scan
-  // would hammer the API on pages full of non-English products (#98).
+  // would hammer the API (#98).
   function fetchProductSkuPricing(productId) {
     if (!Number.isFinite(productId)) return Promise.resolve(null);
     return cacheUntilNull(productSkuPricingCache, productId, async () => {
@@ -125,11 +125,7 @@
         if (!row || typeof row.marketPrice !== 'number') continue;
         const meta = skuMeta.get(row.skuId);
         if (!meta) continue;
-        // Only English for now — the listing's language column is
-        // independent and we don't read it yet. English is the
-        // overwhelming majority of TCGplayer listings.
-        if (meta.language && meta.language !== 'English') continue;
-        out.set(skuLookupKey(meta.condition, meta.variant), row.marketPrice);
+        out.set(skuLookupKey(meta.condition, meta.variant, meta.language), row.marketPrice);
       }
       // TCGplayer's thin-data condition tiers can price a worse condition
       // above a better one (stale recalculation on a moving card), which
@@ -452,11 +448,11 @@
     if (!productId) return null;
     const text = findListingCondition(item);
     if (!text) return null;
-    const { condition, variant } = parseConditionAndVariant(text);
+    const { condition, variant, language } = parseConditionAndVariant(text);
     if (!condition) return null;
     const pricing = await fetchProductSkuPricing(productId);
     if (!pricing) return null;
-    const v = pricing.get(skuLookupKey(condition, variant));
+    const v = pricing.get(skuLookupKey(condition, variant, language));
     return Number.isFinite(v) ? v : null;
   }
 
@@ -778,7 +774,7 @@
       renderCheckoutVerdict();
       return;
     }
-    const { condition, variant } = parseConditionAndVariant(conditionText);
+    const { condition, variant, language } = parseConditionAndVariant(conditionText);
     if (!condition) {
       // Unknown condition tier — can't resolve to a SKU. No fallback on
       // cart rows: there's no headline market price to gate against, so a
@@ -796,7 +792,7 @@
       return;
     }
     item.dataset.tcgplus = 'done';
-    const market = pricing ? pricing.get(skuLookupKey(condition, variant)) : undefined;
+    const market = pricing ? pricing.get(skuLookupKey(condition, variant, language)) : undefined;
     if (!Number.isFinite(market)) {
       renderCheckoutVerdict();
       return;
