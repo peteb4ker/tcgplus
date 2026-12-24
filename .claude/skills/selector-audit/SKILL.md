@@ -26,7 +26,7 @@ Validate every DOM selector the extension depends on against the live TCGplayer 
 
 2. Read the per-page PASS/FAIL table. Interpret failures by category:
    - **DOM check fails** (listing rows, condition cell, market price, banner): TCGplayer changed their markup. Probe the page for the new class names (see Probing below), then file a `bug` issue with the old selector, the new DOM shape, and hit counts. Do not fix in the same session unless the user asks.
-   - **Extension-health check fails** (chips, badges, panel, degradation warnings) while the DOM checks pass: the markup is available but the extension isn't consuming it — a content.js bug or a selector the code hasn't caught up to. File or link the issue and fix per the normal development loop.
+   - **Extension-health check fails** (chips, badges, panel, degradation warnings) while the DOM checks pass: the markup is available but the extension isn't consuming it — a content/ bug or a selector the code hasn't caught up to. File or link the issue and fix per the normal development loop.
    - **Navigation fails or a page returns near-empty listings**: the canonical URL went stale (sets rotate, products sell out). Swap in a current equivalent in `tools/audit-selectors.js` — any product with 10+ listings, any current set's search page. URL freshness is maintenance, not drift.
 
 3. Report findings to the user before fixing anything. Include which pages pass clean — scoping drift is as valuable as finding it.
@@ -41,7 +41,7 @@ When a DOM check fails, find the replacement class names with a throwaway Playwr
 
 ## Keep the inventory in sync
 
-The selector inventory lives in `CHECKS` inside [tools/audit-selectors.js](../../tools/audit-selectors.js). When any selector changes in content.js, update the inventory **in the same PR**. An audit that checks stale selectors reports stale truth.
+The selector inventory lives in `CHECKS` inside [tools/audit-selectors.js](../../tools/audit-selectors.js). `tests/repo.test.js` compares its class names with the ones `content/` looks for, and fails if either side has one the other doesn't. A selector the audit can't check goes in `UNLISTED` in that test, under the reason why.
 
 Where TCGplayer has shipped a rename, keep both generations in the inventory as a comma-joined selector (`.old-name, .new-name`) with a comment naming which redesign introduced the split — the audit then keeps passing if TCGplayer reverts.
 

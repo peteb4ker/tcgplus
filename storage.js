@@ -1,6 +1,6 @@
-// Shared storage layer used by content.js (in the TCGplayer page context) and
+// Shared storage layer used by content/ (in the TCGplayer page context) and
 // options/options.js (in the extension's options page). Both contexts share
-// chrome.storage.local. Loaded as a content script ahead of content.js, and
+// chrome.storage.local. Loaded as a content script ahead of content/, and
 // imported as a regular script by the options page.
 //
 // All storage keys live in the `tcgplus.*` namespace and are listed below as
@@ -21,7 +21,7 @@ const ALL_STORAGE_KEYS = Object.values(STORAGE_KEYS);
 
 /**
  * The "hide part of the TCGplayer page" toggles. `id` matches the options
- * page's `data-toggle-id`; `bodyClass` is what content.js puts on <html>.
+ * page's `data-toggle-id`; `bodyClass` is what content/ puts on <html>.
  *
  * @type {ReadonlyArray<{ id: string; storageKey: string; bodyClass: string }>}
  */

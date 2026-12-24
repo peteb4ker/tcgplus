@@ -10,8 +10,8 @@
 // checkout pages can't be audited here (they need the user's session
 // state); verify those manually after selector changes.
 //
-// KEEP IN SYNC: when a selector changes in content.js, update the CHECKS
-// inventory below in the same PR. The audit is only as honest as this list.
+// tests/repo.test.js fails if a class name that content/ looks for is missing
+// from CHECKS, or if CHECKS has one that content/ no longer uses.
 //
 // URLs go stale as sets rotate. If a page 404s or returns near-empty
 // listings, swap in a current equivalent (any product with 10+ listings,
@@ -96,8 +96,6 @@ const CHECKS = {
   ],
   'seller-storefront': [
     ['content script bootstrapped', 'html[data-tcgplus-ready="1"]', '>=1'],
-    ['product grid', '.product-grid', '>=1'],
-    ['grid items', '.product-grid__item', '>=1'],
     ['product-card tiles', '.product-card__product', '>=1'],
     ['tile market price', '.product-card__market-price--value', '>=1'],
     ['tile price w/ shipping', '.inventory__price-with-shipping', '>=1'],
@@ -142,7 +140,7 @@ async function runChecks(page, type) {
   }, CHECKS[type]);
 }
 
-(async () => {
+async function main() {
   const { ctx, userDataDir } = await launchWithExtension({
     viewport: { width: 1280, height: 720 },
     userAgent: REAL_USER_AGENT,
@@ -203,4 +201,8 @@ async function runChecks(page, type) {
   console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`}`);
   console.log('Cart and checkout pages need your logged-in session — verify those manually after selector changes.');
   process.exit(failures === 0 ? 0 : 1);
-})();
+}
+
+module.exports = { CHECKS };
+
+if (require.main === module) main();

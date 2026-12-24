@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'content.js'
+  - 'content/**'
   - 'content.css'
   - 'tools/audit-selectors.js'
   - 'e2e/fixtures/**'
@@ -15,7 +15,7 @@ TCGplayer is a Vue single-page app, and its DOM changes without warning.
 - Never use `data-v-XXXXXXXX` attributes. They are Vue scope hashes that change on every TCGplayer build.
 - Prefer specific class names like `.listing-item__listing-data__info__price` over generic ones like `.price`.
 - Get the right selector first. A fallback is fine for a known ambiguity (grid vs. list view, before and after a redesign). Don't carry five "just in case"; that hides drift.
-- When a selector changes, update `CHECKS` in `tools/audit-selectors.js` in the same PR.
+- When a selector changes, update `CHECKS` in `tools/audit-selectors.js` in the same PR. A test fails if the class names differ.
 - Style only our own `tcgplus-` classes. Keep the look close to TCGplayer's palette so the extension feels native.
 
 ## Mutations

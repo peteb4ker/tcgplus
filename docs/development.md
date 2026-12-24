@@ -1,6 +1,6 @@
 # Development
 
-TCGPlus is a plain Manifest V3 extension with no build step. What ships is the source itself: `manifest.json`, `lib.js`, `storage.js`, `content.js`, `content.css`, `background.js`, the icons and the options page.
+TCGPlus is a plain Manifest V3 extension with no build step. What ships is the source itself: `manifest.json`, `lib.js`, `storage.js`, `content/`, `content.css`, `background.js`, the icons and the options page.
 
 ## Setup and local checks
 

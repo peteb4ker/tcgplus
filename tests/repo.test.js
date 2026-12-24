@@ -114,3 +114,86 @@ test('agent guidance stays short and points at files that exist', () => {
     }
   }
 });
+
+test('every page script is loaded, with main.js last', () => {
+  const { js } = manifest.content_scripts[0];
+  const onDisk = fs.readdirSync(path.join(ROOT, 'content')).map((f) => `content/${f}`);
+  assert.deepEqual([...js].sort(), ['lib.js', 'storage.js', ...onDisk].sort());
+  assert.equal(js.at(-1), 'content/main.js');
+});
+
+// ESLint checks one file at a time, so it can't tell when nothing uses a
+// name that scripts share through the global scope.
+test('every top-level name in the shipped scripts is declared once and used', () => {
+  const scripts = sources.filter((f) => f.endsWith('.js'));
+  const code = scripts
+    .map(read)
+    .join('\n')
+    .replace(/module\.exports = \{[^}]*\}/g, '');
+  const names = [...code.matchAll(/^(?:async )?(?:function|const|let|class) (\w+)/gm)].map((m) => m[1]);
+  assert.ok(names.length > 100, 'found suspiciously few names');
+  for (const name of names) {
+    assert.equal(names.filter((n) => n === name).length, 1, `${name} is declared twice`);
+    const uses = code.replace(/^\s*(\/\/|\/?\*).*$/gm, '').match(new RegExp(`(?<![\\w.])${name}(?!\\w)`, 'g'));
+    assert.ok(uses.length > 1, `nothing uses ${name}`);
+  }
+});
+
+test('tsc knows every name lib.js and storage.js share', () => {
+  const types = read('types/globals.d.ts');
+  for (const f of ['lib.js', 'storage.js']) {
+    for (const name of Object.keys(require(`../${f}`))) {
+      const line = `declare const ${name}: typeof import('../${f}').${name};`;
+      assert.ok(types.includes(line), `add to types/globals.d.ts: ${line}`);
+    }
+  }
+});
+
+// Class names content/ looks for that the audit's CHECKS don't list.
+const UNLISTED = {
+  "covered by the audit's custom marketPrice check": ['price-points__upper__price', 'price-guide'],
+  'cart and checkout need a signed-in session': [
+    'package-item',
+    'item-sales-info',
+    'condition',
+    'price',
+    'cart-summary',
+    'items-breakdown',
+  ],
+  'only on some pages or listings': [
+    'mp-oos-badge',
+    'free-shipping-over-min',
+    'product-details__recommendations',
+    'product-recommendations',
+  ],
+  'from before the 2026 redesign, or a different layout': [
+    'listing-item__price',
+    'listing-item__shipping',
+    'listing-item__listing-data__info__shipping',
+    'listing-item__listing-data__info__condition',
+    'product-info__market-price--value',
+    'shop-by-seller-banner__store',
+    'shop-by-seller-banner__message-text',
+  ],
+};
+
+test('the live selector audit and content/ look for the same TCGplayer classes', () => {
+  const { CHECKS } = require('../tools/audit-selectors.js');
+  const classes = (selector) =>
+    [...selector.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]).filter((c) => !c.startsWith('tcgplus'));
+  const code = sources
+    .filter((f) => f.startsWith('content/'))
+    .map((f) => read(f).replace(/^\s*(\/\/|\/?\*).*$/gm, ''))
+    .join('\n');
+  // String literals that start like a selector: a class, or a tag, attribute or :is( and then a class.
+  const literals = [...code.matchAll(/(['`])((?:\[[^\]]*\],? ?|:is\(|[a-z]{1,8})?\.[a-z][^'`\n]*)\1/g)]
+    .map((m) => m[2])
+    .filter((l) => !l.startsWith('tcgplus.'));
+  const used = [...new Set(literals.flatMap(classes))];
+  const audited = Object.values(CHECKS).flatMap((checks) => checks.flatMap(([, selector]) => classes(selector)));
+  const unlisted = Object.values(UNLISTED).flat();
+  const missing = used.filter((c) => !audited.includes(c) && !unlisted.includes(c));
+  assert.deepEqual(missing, [], 'add these to CHECKS in tools/audit-selectors.js, or to UNLISTED here');
+  const stale = [...new Set([...audited, ...unlisted])].filter((c) => !used.includes(c));
+  assert.deepEqual(stale, [], "content/ doesn't look for these any more");
+});

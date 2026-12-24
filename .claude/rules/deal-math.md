@@ -1,13 +1,14 @@
 ---
 paths:
   - 'lib.js'
-  - 'content.js'
+  - 'content/listing-chips.js'
+  - 'content/api.js'
   - 'README.md'
 ---
 
 # Deal math must stay in sync between code and README
 
-When you change `effectiveDealShipping` in `lib.js`, or `renderDealChipHtml` or `recomputeDealChips` in `content.js`, update the `Price, shipping, and Deal chips` section of `README.md` in the same commit. The README is the user-facing source of truth, and the Deal chip's logic is hard to verify by reading the code alone.
+When you change `effectiveDealShipping` in `lib.js`, or `renderDealChipHtml` or `recomputeDealChips` in `content/listing-chips.js`, update the `Price, shipping, and Deal chips` section of `README.md` in the same commit. The README is the user-facing source of truth, and the Deal chip's logic is hard to verify by reading the code alone.
 
 The chip depends on:
 

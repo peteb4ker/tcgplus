@@ -46,7 +46,7 @@ TCGPlus is MIT-licensed, and all of its source is public:
 
 > [github.com/peteb4ker/tcgplus](https://github.com/peteb4ker/tcgplus)
 
-To check any claim on this page, see `lib.js`, `storage.js`, `content.js` and `background.js`.
+To check any claim on this page, see `lib.js`, `storage.js`, `content/` and `background.js`.
 
 ## Contact
 
