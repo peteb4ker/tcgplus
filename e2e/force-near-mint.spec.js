@@ -140,6 +140,51 @@ test.describe('Always Near Mint', () => {
     expect(page.url()).toBe('https://www.tcgplayer.com/product/9');
   });
 
+  test('leaves sealed product unfiltered and takes off a carried-over filter (#224)', async () => {
+    ({ ctx } = await launchWithExtension());
+    await setStorage(ctx, { 'tcgplus.forceNearMint': true });
+    const page = await ctx.newPage();
+    await mockTCGplayer(page, {
+      productSkus: {
+        1: [{ sku: 11, condition: 'Unopened', variant: 'Normal', language: 'English' }],
+        2: [{ sku: 21, condition: 'Near Mint', variant: 'Normal', language: 'English' }],
+      },
+    });
+    await page.goto('https://www.tcgplayer.com/product/1');
+    await waitReady(page);
+    await page.waitForTimeout(700);
+    expect(page.url()).toBe('https://www.tcgplayer.com/product/1');
+
+    await page.goto('https://www.tcgplayer.com/product/1?Condition=Near+Mint');
+    await page.waitForURL('https://www.tcgplayer.com/product/1', { timeout: 5000 });
+
+    await page.goto('https://www.tcgplayer.com/product/2');
+    await page.waitForURL('https://www.tcgplayer.com/product/2?Condition=Near+Mint', { timeout: 5000 });
+  });
+
+  test('switching a search to sealed product takes the filter off (#224)', async () => {
+    ({ ctx } = await launchWithExtension());
+    await setStorage(ctx, { 'tcgplus.forceNearMint': true });
+    const page = await ctx.newPage();
+    await mockTCGplayer(page);
+    await page.route('https://www.tcgplayer.com/search/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><html><body><main class="search-results"></main></body></html>',
+      })
+    );
+    await page.goto('https://www.tcgplayer.com/search/pokemon/product?Condition=Near+Mint');
+    await waitReady(page);
+    await page.evaluate(() => {
+      history.pushState({}, '', '/search/pokemon/product?Condition=Near+Mint&ProductTypeName=Sealed+Products');
+      document.body.appendChild(document.createElement('main'));
+    });
+    await page.waitForURL('https://www.tcgplayer.com/search/pokemon/product?ProductTypeName=Sealed+Products', {
+      timeout: 5000,
+    });
+  });
+
   test('does nothing on SPA route changes when the setting is off', async () => {
     ({ ctx } = await launchWithExtension());
     const page = await ctx.newPage();

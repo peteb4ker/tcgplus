@@ -268,13 +268,28 @@ function getUrlConditions(url) {
  * name a condition are rewritten: a link to Lightly Played copies is a
  * choice, not a missing filter (#223).
  *
+ * Sealed product and supplies are "Unopened", so a Near Mint filter hides
+ * every listing. On those pages the filter is taken off instead, since
+ * TCGplayer's links carry it over from the previous search (#224).
+ *
  * @param {string} href
+ * @param {{ noNearMint?: boolean }} [opts]  noNearMint: the product on this
+ *   page isn't sold in Near Mint. Searches are judged by their address.
  * @returns {string | null}
  */
-function nearMintUrl(href) {
+function nearMintUrl(href, opts) {
   const url = new URL(href);
   if (!/\/(product|search)\//.test(url.pathname)) return null;
-  if (url.searchParams.get('Condition')) return null;
+  const condition = url.searchParams.get('Condition');
+  const types = (url.searchParams.get('ProductTypeName') || '').split(/[|,]/).filter(Boolean);
+  const nonCardSearch = types.length > 0 && !types.some((t) => t.trim().toLowerCase() === 'cards');
+  const isSearch = url.pathname.startsWith('/search/');
+  if (isSearch ? nonCardSearch : opts && opts.noNearMint) {
+    if (condition !== 'Near Mint') return null;
+    url.searchParams.delete('Condition');
+    return url.toString();
+  }
+  if (condition) return null;
   url.searchParams.set('Condition', 'Near Mint');
   return url.toString();
 }
