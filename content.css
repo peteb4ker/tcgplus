@@ -229,13 +229,15 @@ html.tcgplus-hide-oos .search-result:has(.mp-oos-badge) {
   padding: 3px 9px;
 }
 
-html.tcgplus-filter-home .listing-item:not([data-tcgplus-tier='home']) {
+/* A listing whose location couldn't be loaded stays visible: hiding it would
+   empty the page when the seller lookup is down (#225). */
+html.tcgplus-filter-home .listing-item:not([data-tcgplus-tier='home'], [data-tcgplus-location-failed]) {
   display: none !important;
 }
-html.tcgplus-filter-nearby .listing-item:not([data-tcgplus-tier='nearby']) {
+html.tcgplus-filter-nearby .listing-item:not([data-tcgplus-tier='nearby'], [data-tcgplus-location-failed]) {
   display: none !important;
 }
-html.tcgplus-filter-other .listing-item:not([data-tcgplus-tier='other']) {
+html.tcgplus-filter-other .listing-item:not([data-tcgplus-tier='other'], [data-tcgplus-location-failed]) {
   display: none !important;
 }
 

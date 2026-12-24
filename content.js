@@ -527,8 +527,9 @@
    * stay consistent.
    */
   async function addPriceChipsWithMarket(item) {
-    if (item.dataset.tcgplusChips === '1') return false;
     const perSku = await findPerSkuMarket(item);
+    // Another pass may have added the chips while we waited.
+    if (item.dataset.tcgplusChips === '1') return true;
     if (Number.isFinite(perSku)) {
       addPriceChips(item, perSku, { perSku: true });
       return true;
@@ -952,22 +953,31 @@
 
     const link = item.querySelector('a.seller-info__name');
     const key = link && extractSellerKey(link.getAttribute('href'));
-    if (!key) {
-      item.dataset.tcgplus = 'no-key';
-      return;
-    }
+    if (key) item.dataset.tcgplusSellerKey = key;
 
-    const info = await fetchSeller(key);
+    // Prices and shipping don't need the seller's location, so don't make
+    // the chips wait for it: a seller lookup outage used to take every chip
+    // down with it (#225).
+    addListingChips(item);
+
+    const info = key ? await fetchSeller(key) : null;
     if (!info) {
-      // Transient fetch failure (the cache entry was evicted too).
-      // Clear the marker so the next mutation-driven scan retries —
+      // No seller link yet, or a failed fetch (the cache entry was evicted
+      // too). Clear the marker so the next mutation-driven scan retries —
       // scans are the retry cadence, so a hard-down endpoint costs at
-      // most one fetch per seller per scan pass.
+      // most one fetch per seller per scan pass. The flag keeps the
+      // location filter from hiding a listing we couldn't place.
       delete item.dataset.tcgplus;
+      item.dataset.tcgplusLocationFailed = '1';
+      markDegraded(
+        'seller',
+        "Couldn't load some sellers' locations. The counts and location filter may be incomplete."
+      );
       return;
     }
 
-    item.dataset.tcgplusSellerKey = key;
+    delete item.dataset.tcgplusLocationFailed;
+    clearSellerWarningIfResolved();
     const stateCode = stateCodeFromInfo(info);
     const tier = classifyState(stateCode, homeState, nearbyStates);
 
@@ -989,14 +999,20 @@
     item.dataset.tcgplusTier = tier;
     item.dataset.tcgplus = 'done';
 
-    const chipped = await addPriceChipsWithMarket(item);
-    if (chipped) {
+    renderPanel();
+  }
+
+  async function addListingChips(item) {
+    if (item.dataset.tcgplusChips === '1') return;
+    if (await addPriceChipsWithMarket(item)) {
       clearDegraded('market-price');
     } else {
       markDegraded('market-price', "Couldn't find this page's market price. Price-vs-market chips won't render.");
     }
+  }
 
-    renderPanel();
+  function clearSellerWarningIfResolved() {
+    if (!document.querySelector('.listing-item[data-tcgplus-location-failed]')) clearDegraded('seller');
   }
 
   function renderPanel() {
@@ -1361,6 +1377,7 @@
     });
     enhanceShopBySellerBanner();
     backfillPriceChips();
+    clearSellerWarningIfResolved();
     if (!document.querySelector('.listing-item[data-tcgplus-price-missing]')) clearDegraded('listing-price');
     // SPA route changes don't reload the content script, so re-apply the
     // Always Near Mint rewrite when the path has moved since the last scan
