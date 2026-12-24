@@ -263,6 +263,23 @@ function getUrlConditions(url) {
 }
 
 /**
+ * The address "Always Near Mint" should send a page to, or null when the
+ * page should be left alone. Only product and search addresses that don't
+ * name a condition are rewritten: a link to Lightly Played copies is a
+ * choice, not a missing filter (#223).
+ *
+ * @param {string} href
+ * @returns {string | null}
+ */
+function nearMintUrl(href) {
+  const url = new URL(href);
+  if (!/\/(product|search)\//.test(url.pathname)) return null;
+  if (url.searchParams.get('Condition')) return null;
+  url.searchParams.set('Condition', 'Near Mint');
+  return url.toString();
+}
+
+/**
  * Check whether a listing's condition string matches one of the
  * conditions the headline market price is "for". Comparison is
  * case-insensitive and tolerates a trailing parenthetical (e.g.
@@ -782,6 +799,7 @@ if (typeof module !== 'undefined' && module.exports) {
     capConditionMarkets,
     parseConditionAndVariant,
     getUrlConditions,
+    nearMintUrl,
     listingMatchesHeadlineCondition,
     extractSellerKey,
     classifyState,
