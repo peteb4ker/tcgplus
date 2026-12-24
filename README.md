@@ -39,7 +39,7 @@ On the search grid and on seller storefronts (`tcgplayer.com/sellers/…`), each
 
 #### Which market price is used
 
-A Reverse Holofoil card and a Normal card can have very different prices, and so can Near Mint and Lightly Played copies. TCGPlus compares each listing against the market price for its own printing and condition, not the single headline price at the top of the page.
+A Reverse Holofoil card and a Normal card can have very different prices, and so can Near Mint and Lightly Played copies. TCGPlus compares each listing against the market price for its own printing, condition and language, not the single headline price at the top of the page. Sealed product is compared against its own unopened market price.
 
 TCGplayer updates market prices for less common conditions more slowly than for Near Mint, so a Lightly Played price can briefly sit above the Near Mint price. TCGPlus caps each condition's market price at the price of the better condition above it (Near Mint, then Lightly Played, Moderately Played, Heavily Played, Damaged). That stops a stale price from making a listing look like a deal.
 
@@ -86,7 +86,7 @@ The breakdown appears in two places:
 - **Cart page:** in the Cart Summary, labelled "before tax" because TCGplayer adds tax at checkout.
 - **Checkout:** in the Order Summary, under Est. Tax, with tax included.
 
-It lists the cart's market value, the items total, shipping and tax. Each item with a known market price also gets its own price chip. Market value uses each item's own printing, condition and quantity. Items with no market price are counted at the price you're paying, and a note says how many.
+It lists the cart's market value, the items total, shipping and tax. Each item with a known market price also gets its own price chip. Market value uses each item's own printing, condition, language and quantity. Items with no market price are counted at the price you're paying, and a note says how many.
 
 TCGPlus checks its total against the cart's own total before showing a result. If they don't match, for example because a row couldn't be read, it says so instead of showing a wrong number.
 
