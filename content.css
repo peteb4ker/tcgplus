@@ -52,6 +52,12 @@
   line-height: 1.3;
   white-space: nowrap;
 }
+.tcgplus-promo-note {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #555;
+  white-space: nowrap;
+}
 .tcgplus-deal-chip {
   background: #7e22ce;
   color: #fff;
@@ -319,7 +325,7 @@ html.tcgplus-filter-other .listing-item:not([data-tcgplus-tier='other'], [data-t
   font-weight: 600;
 }
 .tcgplus-panel-row.tcgplus-row-nearby {
-  color: #a07a00;
+  color: #7d5f00;
   font-weight: 600;
 }
 .tcgplus-panel-row.tcgplus-row-other {
