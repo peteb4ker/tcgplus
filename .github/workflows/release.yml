@@ -81,15 +81,10 @@ jobs:
           set -euo pipefail
           VERSION="${TAG#v}"
           ZIP="tcgplus-${VERSION}.zip"
-          # Bundle only the files the extension actually loads at runtime.
-          # icons/icon.svg is build-time-only (used by tools/render-promo-tile.js)
-          # and would just bloat the zip + draw reviewer questions.
-          zip -r "$ZIP" \
-            manifest.json \
-            lib.js storage.js content.js content.css background.js \
-            icons options \
-            README.md LICENSE \
-            -x "icons/icon.svg"
+          # Only the files the extension loads at runtime, taken from
+          # manifest.json, plus the docs people expect in the package.
+          FILES="$(node tools/runtime-files.js)"
+          printf '%s\n' "$FILES" README.md LICENSE | zip "$ZIP" -@
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
 
       - name: Check if GitHub Release already exists

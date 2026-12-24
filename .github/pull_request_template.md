@@ -6,8 +6,7 @@
 
 <!-- How did you verify this? List the manual steps and any unit tests added. -->
 
-- [ ] `npm test` passes
-- [ ] `npm run format:check` passes
+- [ ] `npm run check` passes
 - [ ] Loaded the unpacked extension in Chrome and exercised the affected feature(s)
 - [ ] If this PR adds or renames a GitHub Actions workflow: README badge added and `main-health.yml` updated
 

@@ -18,37 +18,18 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { ROOT, runtimeFiles } = require('./runtime-files.js');
 
-const ROOT = path.resolve(__dirname, '..');
 const DEV = path.join(ROOT, '.dev');
-
-// Everything Chrome needs at runtime, mirrored from `release.yml`'s zip step.
-// icons/icon.svg is build-time-only (used by render-promo-tile.js) so it's
-// omitted here, same as in the production zip.
-const EXPOSE = ['lib.js', 'storage.js', 'content.js', 'content.css', 'background.js', 'icons', 'options'];
-
-/**
- * Recursive copy. Node 16+ has fs.cpSync, but call it explicitly with the
- * options we need so behaviour is obvious in code review.
- *
- * @param {string} src
- * @param {string} dest
- */
-function copyRecursive(src, dest) {
-  fs.cpSync(src, dest, { recursive: true, dereference: true });
-}
 
 function rebuild() {
   fs.rmSync(DEV, { recursive: true, force: true });
   fs.mkdirSync(DEV);
 
-  for (const f of EXPOSE) {
-    const src = path.join(ROOT, f);
-    if (!fs.existsSync(src)) {
-      console.error(`Missing source: ${src}`);
-      process.exit(1);
-    }
-    copyRecursive(src, path.join(DEV, f));
+  for (const f of runtimeFiles()) {
+    const dest = path.join(DEV, f);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, f), dest);
   }
 
   /** @type {Record<string, unknown>} */
