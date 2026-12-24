@@ -457,6 +457,38 @@
   }
 
   /**
+   * Replace a listing's shipping text with the shipping chip, once. Needs no
+   * market price, so it can run before (or without) the price chips (#229).
+   *
+   * @param {HTMLElement} item
+   * @returns {Element | null}  the chip row, or null when no shipping was found
+   */
+  function ensureShippingChip(item) {
+    const existing = item.dataset.tcgplusShipping != null && item.querySelector('.tcgplus-price-chips');
+    if (existing) return existing;
+    const shipping = findListingShipping(item);
+    if (!shipping) return null;
+    const promoFree = hasFreeShippingPromo(item);
+    item.dataset.tcgplusShipping = String(shipping.cost);
+    item.dataset.tcgplusPromo = promoFree ? '1' : '0';
+
+    const sc = chipForShipping(shipping.cost);
+    // The chip takes over the whole shipping line, which on some listings
+    // also carries the free-shipping offer. Keep that offer (#228).
+    const promoHtml =
+      promoFree && shipping.cost > 0
+        ? `<span class="tcgplus-promo-note">Free shipping over $${FREE_SHIP_THRESHOLD}</span>`
+        : '';
+    const wrap = document.createElement('span');
+    wrap.className = 'tcgplus-price-chips';
+    wrap.innerHTML = `<span class="tcgplus-price-chip tcgplus-ship-chip" style="background:${sc.bg};color:${sc.fg};">${sc.text}</span>${promoHtml}`;
+    shipping.el.dataset.tcgplusOriginalText = shipping.el.textContent.trim();
+    shipping.el.innerHTML = '';
+    shipping.el.appendChild(wrap);
+    return wrap;
+  }
+
+  /**
    * @param {HTMLElement} item
    * @param {number} market
    * @param {{ perSku?: boolean }} [opts]
@@ -481,37 +513,22 @@
       conditionMatches = listingMatchesHeadlineCondition(text, headlineConditions);
     }
 
-    const deltaChipHtml = conditionMatches ? buildDeltaChipHtml(price, market) : '';
-
-    const wrap = document.createElement('span');
-    wrap.className = 'tcgplus-price-chips';
-
-    const shipping = findListingShipping(item);
-    if (shipping) {
-      const sc = chipForShipping(shipping.cost);
-      const shipChipHtml = `<span class="tcgplus-price-chip tcgplus-ship-chip" style="background:${sc.bg};color:${sc.fg};">${sc.text}</span>`;
-      if (conditionMatches) {
-        const promoFree = hasFreeShippingPromo(item);
+    const row = ensureShippingChip(item);
+    if (conditionMatches) {
+      const deltaChipHtml = buildDeltaChipHtml(price, market);
+      if (row) {
+        // Only set for listings we can compare: recomputeDealChips renders
+        // no DEAL chip without them.
         item.dataset.tcgplusPrice = String(price);
-        item.dataset.tcgplusShipping = String(shipping.cost);
-        item.dataset.tcgplusPromo = promoFree ? '1' : '0';
         item.dataset.tcgplusMarket = String(market);
-        const dealChipHtml = renderDealChipHtml(item);
-        wrap.innerHTML = dealChipHtml + deltaChipHtml + shipChipHtml;
+        row.insertAdjacentHTML('afterbegin', renderDealChipHtml(item) + deltaChipHtml);
       } else {
-        // No data attributes set, so recomputeDealChips won't try to
-        // render a DEAL chip on this listing later either.
-        wrap.innerHTML = shipChipHtml;
+        const wrap = document.createElement('span');
+        wrap.className = 'tcgplus-price-chips';
+        wrap.innerHTML = deltaChipHtml;
+        priceEl.appendChild(wrap);
       }
-      shipping.el.dataset.tcgplusOriginalText = shipping.el.textContent.trim();
-      shipping.el.innerHTML = '';
-      shipping.el.appendChild(wrap);
-    } else if (conditionMatches) {
-      wrap.innerHTML = deltaChipHtml;
-      priceEl.appendChild(wrap);
     }
-    // else: condition mismatch and no shipping cell — nothing trustworthy
-    // to render, leave the listing as-is.
 
     item.dataset.tcgplusChips = '1';
   }
@@ -519,23 +536,35 @@
   /**
    * Try the per-SKU market price first; fall back to the headline market
    * price if per-SKU resolution fails. Single point of entry for the
-   * chip-rendering pipeline so both callers (backfill + main handler)
-   * stay consistent.
+   * chip-rendering pipeline so both callers (annotate + backfill) stay
+   * consistent. With no market price at all, the listing gets its shipping
+   * chip now and is retried on the next scan.
    */
   async function addPriceChipsWithMarket(item) {
     const perSku = await findPerSkuMarket(item);
     // Another pass may have added the chips while we waited.
-    if (item.dataset.tcgplusChips === '1') return true;
-    if (Number.isFinite(perSku)) {
-      addPriceChips(item, perSku, { perSku: true });
-      return true;
+    if (item.dataset.tcgplusChips === '1') return;
+    const market = Number.isFinite(perSku) ? perSku : findMarketPrice(item);
+    if (!Number.isFinite(market)) {
+      ensureShippingChip(item);
+      flagMarketMissing(item);
+      return;
     }
-    const headline = findMarketPrice(item);
-    if (Number.isFinite(headline)) {
-      addPriceChips(item, headline);
-      return true;
-    }
-    return false;
+    addPriceChips(item, market, { perSku: Number.isFinite(perSku) });
+    delete item.dataset.tcgplusMarketMissing;
+    clearMarketWarningIfResolved();
+  }
+
+  // Flag the listing or tile itself, so the warning follows what's on the
+  // page now: it clears once nothing flagged is left, whether the price
+  // arrived late or the user moved to another product (#227).
+  function flagMarketMissing(el) {
+    el.dataset.tcgplusMarketMissing = '1';
+    markDegraded('market-price', "Couldn't find this page's market price. Price-vs-market chips won't render.");
+  }
+
+  function clearMarketWarningIfResolved() {
+    if (!document.querySelector('[data-tcgplus-market-missing]')) clearDegraded('market-price');
   }
 
   function renderDealChipHtml(item) {
@@ -651,12 +680,10 @@
     const market = findCardMarketPrice(card);
     const priceEl = findCardPriceEl(card);
     if (!market || !priceEl) {
-      if (!market) {
-        markDegraded('market-price', "Couldn't find this page's market price. Price-vs-market chips won't render.");
-      }
+      if (!market) flagMarketMissing(card);
       return;
     }
-    clearDegraded('market-price');
+    clearMarketWarningIfResolved();
     const price = parsePrice(priceEl.textContent);
     if (!price) return;
 
@@ -954,7 +981,7 @@
     // Prices and shipping don't need the seller's location, so don't make
     // the chips wait for it: a seller lookup outage used to take every chip
     // down with it (#225).
-    addListingChips(item);
+    if (item.dataset.tcgplusChips !== '1') addPriceChipsWithMarket(item).catch(() => {});
 
     const info = key ? await fetchSeller(key) : null;
     if (!info) {
@@ -996,15 +1023,6 @@
     item.dataset.tcgplus = 'done';
 
     renderPanel();
-  }
-
-  async function addListingChips(item) {
-    if (item.dataset.tcgplusChips === '1') return;
-    if (await addPriceChipsWithMarket(item)) {
-      clearDegraded('market-price');
-    } else {
-      markDegraded('market-price', "Couldn't find this page's market price. Price-vs-market chips won't render.");
-    }
   }
 
   function clearSellerWarningIfResolved() {
@@ -1374,6 +1392,7 @@
     enhanceShopBySellerBanner();
     backfillPriceChips();
     clearSellerWarningIfResolved();
+    clearMarketWarningIfResolved();
     if (!document.querySelector('.listing-item[data-tcgplus-price-missing]')) clearDegraded('listing-price');
     // SPA route changes don't reload the content script, so re-apply the
     // Always Near Mint rewrite when the path has moved since the last scan

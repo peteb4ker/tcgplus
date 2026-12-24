@@ -544,17 +544,19 @@ function formatLocation(info) {
 /**
  * Background/foreground colors for the price-vs-market chip.
  * Solid green below market, neutral at parity, yellow→red gradient as the
- * percentage climbs to 10%, capped at solid red.
+ * percentage climbs to 10%, capped at solid red. Text is dark on the
+ * yellow-orange part and white elsewhere, switching where both still meet
+ * the 4.5:1 WCAG AA contrast ratio (#230).
  *
  * @param {number} pct
  * @returns {ChipColor}
  */
 function chipColorForPct(pct) {
   if (pct < 0) return { bg: '#1e7e1e', fg: '#fff' };
-  if (pct === 0) return { bg: '#888', fg: '#fff' };
+  if (pct === 0) return { bg: '#6b6b6b', fg: '#fff' };
   if (pct >= 10) return { bg: '#c62828', fg: '#fff' };
   const hue = 60 - (pct / 10) * 60;
-  const fg = pct < 4 ? '#222' : '#fff';
+  const fg = pct < 7.3 ? '#000' : '#fff';
   return { bg: `hsl(${hue}, 78%, 45%)`, fg };
 }
 
@@ -570,7 +572,7 @@ function chipColorForPct(pct) {
  */
 function chipForShipping(cost) {
   if (cost === 0) return { bg: '#1e7e1e', fg: '#fff', text: 'Shipping: Included' };
-  if (cost < 2) return { bg: '#cc8c19', fg: '#fff', text: `$${cost.toFixed(2)} shipping` };
+  if (cost < 2) return { bg: '#cc8c19', fg: '#000', text: `$${cost.toFixed(2)} shipping` };
   return { bg: '#c62828', fg: '#fff', text: `$${cost.toFixed(2)} high shipping` };
 }
 

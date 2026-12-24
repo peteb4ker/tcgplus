@@ -47,7 +47,7 @@ If TCGplayer's per-printing prices can't be loaded, TCGPlus falls back to the he
 
 ### Know what shipping will cost
 
-A cheap card with expensive shipping isn't cheap. TCGPlus replaces each listing's plain shipping line with a coloured chip: green when shipping is included, yellow under $2, and red at $2 or more ("high shipping").
+A cheap card with expensive shipping isn't cheap. TCGPlus replaces each listing's plain shipping line with a coloured chip: green when shipping is included, yellow under $2, and red at $2 or more ("high shipping"). If the seller ships free on orders over $5, the listing says so next to the chip.
 
 ### Spot real deals, shipping included
 

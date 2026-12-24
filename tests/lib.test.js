@@ -229,7 +229,7 @@ test('chipColorForPct: gradient between 0 and 10', () => {
 
 test('chipColorForPct: neutral at parity', () => {
   const c = lib.chipColorForPct(0);
-  assert.equal(c.bg, '#888');
+  assert.equal(c.bg, '#6b6b6b');
 });
 
 test('chipForShipping: free / yellow / red', () => {
@@ -905,4 +905,34 @@ test('skuLookupKey and capConditionMarkets keep languages apart', () => {
 test('listingMatchesHeadlineCondition accepts sealed product but not another language', () => {
   assert.equal(lib.listingMatchesHeadlineCondition('Unopened', ['Near Mint']), true);
   assert.equal(lib.listingMatchesHeadlineCondition('Near Mint - Japanese', ['Near Mint']), false);
+});
+
+test('every chip colour meets the WCAG AA contrast ratio (#230)', () => {
+  /** @param {string} css */
+  function rgb(css) {
+    const hsl = css.match(/^hsl\(([\d.]+), ([\d.]+)%, ([\d.]+)%\)$/);
+    if (hsl) {
+      const [h, sat, l] = [Number(hsl[1]), Number(hsl[2]) / 100, Number(hsl[3]) / 100];
+      const f = (n) => {
+        const k = (n + h / 30) % 12;
+        return l - sat * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      };
+      return [f(0), f(8), f(4)];
+    }
+    const hex = css.length === 4 ? css.replace(/[^#]/g, '$&$&') : css;
+    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  }
+  /** @param {string} css */
+  function luminance(css) {
+    const [r, g, b] = rgb(css).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  /** @param {{ bg: string, fg: string }} c @param {string} label */
+  function check(c, label) {
+    const [hi, lo] = [luminance(c.bg), luminance(c.fg)].sort((x, y) => y - x);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    assert.ok(ratio >= 4.5, `${label}: ${c.fg} on ${c.bg} is ${ratio.toFixed(2)}`);
+  }
+  for (let i = -10; i <= 120; i++) check(lib.chipColorForPct(i / 10), `${i / 10}%`);
+  for (const cost of [0, 1.49, 3.99]) check(lib.chipForShipping(cost), `$${cost} shipping`);
 });
