@@ -38,8 +38,8 @@ test('lib.js and storage.js load before the scripts that use them', () => {
 });
 
 test('host permissions are exactly the TCGplayer hosts the code uses', () => {
-  const granted = manifest.host_permissions.map((p) => new URL(p.replace('*', '')).host).sort();
-  const pages = manifest.content_scripts.flatMap((cs) => cs.matches.map((p) => new URL(p.replace('*', '')).host));
+  const granted = manifest.host_permissions.map((p) => new URL(p).host).sort();
+  const pages = manifest.content_scripts.flatMap((cs) => cs.matches.map((p) => new URL(p).host));
   const used = new Set();
   for (const f of sources) {
     for (const [, host] of read(f).matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
