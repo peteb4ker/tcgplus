@@ -2,20 +2,44 @@
 
 'use strict';
 
-// Our redirect is a full page load, so if TCGplayer answers it with an
-// address that has no Condition, redirecting again would loop forever
-// (#223). Remember the page we last redirected, per tab, and leave it
-// alone if it comes straight back without the filter.
+// Our redirects are full page loads, so if TCGplayer answers one by undoing
+// it, redirecting again would loop forever (#223). Remember, per tab, the
+// page we last added the filter to and the one we last took it off, and
+// don't repeat either straight away. The search text counts as part of the
+// page, because searches share a path. Other parameters don't: TCGplayer
+// adds and drops those itself.
 const NEAR_MINT_REDIRECT_KEY = 'tcgplus.nearMintRedirect';
 const NEAR_MINT_REDIRECT_WINDOW_MS = 15000;
 
-function redirectedJustNow() {
+/** @param {'add' | 'remove'} action */
+function redirectedJustNow(action) {
   try {
-    const last = JSON.parse(sessionStorage.getItem(NEAR_MINT_REDIRECT_KEY) || 'null');
-    return !!last && last.path === location.pathname && Date.now() - last.at < NEAR_MINT_REDIRECT_WINDOW_MS;
+    const last = JSON.parse(sessionStorage.getItem(`${NEAR_MINT_REDIRECT_KEY}.${action}`) || 'null');
+    return !!last && last.page === redirectPage() && Date.now() - last.at < NEAR_MINT_REDIRECT_WINDOW_MS;
   } catch (_) {
     return false;
   }
+}
+
+function redirectPage() {
+  return `${location.pathname}?q=${new URLSearchParams(location.search).get('q') || ''}`;
+}
+
+/**
+ * @param {'add' | 'remove'} action
+ * @param {string} target
+ */
+function redirectNearMint(action, target) {
+  try {
+    sessionStorage.setItem(
+      `${NEAR_MINT_REDIRECT_KEY}.${action}`,
+      JSON.stringify({ page: redirectPage(), at: Date.now() })
+    );
+  } catch (_) {
+    // Without the marker a loop couldn't be detected, so don't risk one.
+    return;
+  }
+  location.replace(target);
 }
 
 /**
@@ -37,23 +61,21 @@ async function productHasNoNearMint() {
  */
 async function enforceNearMint(opts) {
   if (!forceNearMint) return;
-  const href = location.href;
+  const { pathname } = location;
+  const hadCondition = new URLSearchParams(location.search).has('Condition');
   const noNearMint = await productHasNoNearMint();
-  // The user may have moved on, or switched the setting off, meanwhile.
-  if (!forceNearMint || location.href !== href) return;
-  const target = nearMintUrl(href, { noNearMint });
+  // The user may have moved on, or switched the setting off, meanwhile. A
+  // changed query is no reason to stop: TCGplayer adds Language to product
+  // addresses while the lookup runs (#256).
+  if (!forceNearMint || location.pathname !== pathname) return;
+  const target = nearMintUrl(location.href, { noNearMint });
   if (!target) return;
   if (!new URL(target).searchParams.has('Condition')) {
-    location.replace(target);
+    if (!redirectedJustNow('remove')) redirectNearMint('remove', target);
     return;
   }
-  if (opts && opts.removeOnly) return;
-  if (opts && opts.pageLoad && redirectedJustNow()) return;
-  try {
-    sessionStorage.setItem(NEAR_MINT_REDIRECT_KEY, JSON.stringify({ path: location.pathname, at: Date.now() }));
-  } catch (_) {
-    // Without the marker a loop couldn't be detected, so don't risk one.
-    return;
-  }
-  location.replace(target);
+  // A condition that went away during the lookup was dropped on purpose (#196).
+  if (hadCondition || (opts && opts.removeOnly)) return;
+  if (opts && opts.pageLoad && redirectedJustNow('add')) return;
+  redirectNearMint('add', target);
 }
