@@ -28,7 +28,7 @@ TCGPlus saves these settings in `chrome.storage.local` so it remembers them betw
 - Whether "Hide tiles with no matching listings" is on
 - A flag recording that settings from older versions, which used the page's `localStorage`, have been moved across
 
-When "Always Near Mint" is on, it also notes the last page it redirected in the tab's `sessionStorage`, to avoid reloading that page repeatedly. Your browser discards this when you close the tab.
+When "Always Near Mint" is on, it also notes the last pages it redirected (path and search text) in the tab's `sessionStorage`, to avoid reloading a page repeatedly. Your browser discards this when you close the tab.
 
 This data stays on your computer. Uninstalling the extension or clearing your browser's storage deletes it.
 

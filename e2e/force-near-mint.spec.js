@@ -185,6 +185,79 @@ test.describe('Always Near Mint', () => {
     });
   });
 
+  test('adds the filter when the site changes the query during the product lookup (#256)', async () => {
+    ({ ctx } = await launchWithExtension());
+    await setStorage(ctx, { 'tcgplus.forceNearMint': true });
+    const page = await ctx.newPage();
+    await mockTCGplayer(page);
+    // Hold the lookup until the page has added Language, as live TCGplayer does.
+    await page.route('https://mp-search-api.tcgplayer.com/v2/product/*/details*', async (route) => {
+      await page.evaluate(() => {
+        if (new URLSearchParams(location.search).has('Language')) return;
+        const url = new URL(location.href);
+        url.searchParams.set('Language', 'English');
+        history.replaceState(history.state, '', url);
+        document.body.appendChild(document.createElement('main'));
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ skus: [{ sku: 21, condition: 'Near Mint', variant: 'Normal', language: 'English' }] }),
+      });
+    });
+    await page.goto('https://www.tcgplayer.com/product/2');
+    await page.waitForURL('https://www.tcgplayer.com/product/2?Language=English&Condition=Near+Mint', {
+      timeout: 5000,
+    });
+  });
+
+  test('takes the filter off once when the site keeps putting it back (#256)', async () => {
+    ({ ctx } = await launchWithExtension());
+    await setStorage(ctx, { 'tcgplus.forceNearMint': true });
+    const page = await ctx.newPage();
+    await mockTCGplayer(page, {
+      productSkus: { 1: [{ sku: 11, condition: 'Unopened', variant: 'Normal', language: 'English' }] },
+    });
+    let unfilteredLoads = 0;
+    await page.route('https://www.tcgplayer.com/product/1**', (route) => {
+      const filtered = new URL(route.request().url()).searchParams.has('Condition');
+      if (!filtered) unfilteredLoads++;
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><html><body><main>x</main>${
+          filtered ? '' : "<script>location.replace('/product/1?Condition=Near+Mint')</script>"
+        }</body></html>`,
+      });
+    });
+    await page.goto('https://www.tcgplayer.com/product/1?Condition=Near+Mint');
+    await expect.poll(() => unfilteredLoads, { timeout: 5000 }).toBe(1);
+    await page.waitForURL('https://www.tcgplayer.com/product/1?Condition=Near+Mint', { timeout: 5000 });
+    await waitReady(page);
+    await page.waitForTimeout(1000);
+    expect(unfilteredLoads).toBe(1);
+  });
+
+  test('filters a second search opened right after the first (#256)', async () => {
+    ({ ctx } = await launchWithExtension());
+    await setStorage(ctx, { 'tcgplus.forceNearMint': true });
+    const page = await ctx.newPage();
+    await mockTCGplayer(page);
+    await page.route('https://www.tcgplayer.com/search/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><html><body><main class="search-results"></main></body></html>',
+      })
+    );
+    for (const q of ['a', 'b']) {
+      await page.goto(`https://www.tcgplayer.com/search/all/product?q=${q}`);
+      await page.waitForURL(`https://www.tcgplayer.com/search/all/product?q=${q}&Condition=Near+Mint`, {
+        timeout: 5000,
+      });
+    }
+  });
+
   test('does nothing on SPA route changes when the setting is off', async () => {
     ({ ctx } = await launchWithExtension());
     const page = await ctx.newPage();
